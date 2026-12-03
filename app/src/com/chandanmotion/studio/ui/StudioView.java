@@ -69,6 +69,8 @@ public class StudioView extends FrameLayout {
     private long currentMs = 0;
     private int lastSfxCueIdx = -1;
     private MediaPlayer voicePlayer;
+    private MediaPlayer bgmPlayer;
+    private TextView bgmStatusTxt;
     private Element selectedEl;
 
     private final Runnable loop = new Runnable() {
@@ -385,8 +387,89 @@ public class StudioView extends FrameLayout {
         });
         tglRow.addView(fullChip);
 
+        TextView cartoonChip = topChip(ctx, "🎭 কার্টুন / স্টিকার", Theme.GOLD);
+        cartoonChip.setOnClickListener(new OnClickListener() {
+            public void onClick(View v) { openCartoonStickerPicker(); }
+        });
+        tglRow.addView(cartoonChip);
+
         tglScroll.addView(tglRow);
         tools.addView(tglScroll);
+
+        // In-Built Background Music & Audio Mixer + Trim Card
+        LinearLayout bgmCard = new LinearLayout(ctx);
+        bgmCard.setOrientation(LinearLayout.VERTICAL);
+        bgmCard.setBackground(Theme.cardBg(ctx, Theme.CARD, Theme.BORDER, 14));
+        Theme.pad(bgmCard, ctx, 12, 12, 12, 12);
+        LinearLayout.LayoutParams bclp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        bclp.topMargin = Theme.dp(ctx, 6);
+
+        TextView bHead = new TextView(ctx);
+        bHead.setText("🎵 In-Built মিউজিক ও অডিও মিক্সার / Trim");
+        bHead.setTextColor(Theme.CYAN);
+        bHead.setTextSize(13);
+        bHead.setTypeface(FontManager.get(ctx, "HindSiliguri-Bold.ttf"));
+        bgmCard.addView(bHead);
+
+        bgmStatusTxt = new TextView(ctx);
+        bgmStatusTxt.setText("মিউজিক: " + project.bgmName);
+        bgmStatusTxt.setTextColor(Theme.TEXT_DIM);
+        bgmStatusTxt.setTextSize(11);
+        Theme.pad(bgmStatusTxt, ctx, 0, 2, 0, 6);
+        bgmCard.addView(bgmStatusTxt);
+
+        HorizontalScrollView bgmScroll = new HorizontalScrollView(ctx);
+        bgmScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout bgmRow = new LinearLayout(ctx);
+        bgmRow.setOrientation(LinearLayout.HORIZONTAL);
+        final String[] bgmFiles = {"none", "nasheed_ambient.m4a", "cinematic_epic.m4a", "lofi_chill.m4a", "tech_coder.m4a", "inspirational_piano.m4a"};
+        final String[] bgmLbls = {"বন্ধ", "Nasheed", "Cinematic", "Lo-Fi", "Tech Coder", "Piano"};
+        for (int i = 0; i < bgmFiles.length; i++) {
+            final int idx = i;
+            TextView bb = topChip(ctx, bgmLbls[i], bgmFiles[i].equals(project.bgmName) ? Theme.GOLD : Theme.TEXT_DIM);
+            bb.setOnClickListener(new OnClickListener() {
+                public void onClick(View v) {
+                    project.bgmName = bgmFiles[idx];
+                    bgmStatusTxt.setText("মিউজিক: " + bgmLbls[idx] + " (" + project.bgmName + ")");
+                    ProjectStore.save(ctx, project);
+                    if (playing) { stopPlayback(); togglePlay(); }
+                }
+            });
+            bgmRow.addView(bb);
+        }
+        bgmScroll.addView(bgmRow);
+        bgmCard.addView(bgmScroll);
+
+        addMixerSlider(ctx, bgmCard, "Voice ভলিউম", Math.round(project.voiceVolume * 100), 150, new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar s, int p, boolean u) {
+                if (u) {
+                    project.voiceVolume = p / 100f;
+                    if (voicePlayer != null) voicePlayer.setVolume(Math.min(1f, project.voiceVolume), Math.min(1f, project.voiceVolume));
+                }
+            }
+            public void onStartTrackingTouch(SeekBar s) {}
+            public void onStopTrackingTouch(SeekBar s) {}
+        });
+        addMixerSlider(ctx, bgmCard, "BGM মিউজিক ভলিউম", Math.round(project.bgmVolume * 100), 100, new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar s, int p, boolean u) {
+                if (u) {
+                    project.bgmVolume = p / 100f;
+                    if (bgmPlayer != null) bgmPlayer.setVolume(project.bgmVolume, project.bgmVolume);
+                }
+            }
+            public void onStartTrackingTouch(SeekBar s) {}
+            public void onStopTrackingTouch(SeekBar s) {}
+        });
+        addMixerSlider(ctx, bgmCard, "Voice Trim Start (0–10s)", (int) (project.audioTrimStartMs / 100), 100, new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar s, int p, boolean u) {
+                if (u) project.audioTrimStartMs = p * 100L;
+            }
+            public void onStartTrackingTouch(SeekBar s) {}
+            public void onStopTrackingTouch(SeekBar s) {}
+        });
+
+        tools.addView(bgmCard, bclp);
 
         toolsScroll.addView(tools);
         root.addView(toolsScroll, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
@@ -623,8 +706,26 @@ public class StudioView extends FrameLayout {
                     voicePlayer = new MediaPlayer();
                     voicePlayer.setDataSource(project.audioPath);
                     voicePlayer.prepare();
-                    voicePlayer.seekTo((int) Math.min(currentMs, Math.max(0, voicePlayer.getDuration() - 50)));
+                    float vv = Math.min(1f, project.voiceVolume);
+                    voicePlayer.setVolume(vv, vv);
+                    long seekPos = Math.min(currentMs + project.audioTrimStartMs, Math.max(0, voicePlayer.getDuration() - 50));
+                    voicePlayer.seekTo((int) seekPos);
                     voicePlayer.start();
+                } catch (Exception ignored) {}
+            }
+            if (project.bgmName != null && !project.bgmName.isEmpty() && !"none".equals(project.bgmName)) {
+                try {
+                    if (bgmPlayer != null) bgmPlayer.release();
+                    android.content.res.AssetFileDescriptor afd = getContext().getAssets().openFd("bgm/" + project.bgmName);
+                    bgmPlayer = new MediaPlayer();
+                    bgmPlayer.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
+                    afd.close();
+                    bgmPlayer.setLooping(true);
+                    bgmPlayer.prepare();
+                    float bv = project.bgmVolume * 0.8f;
+                    bgmPlayer.setVolume(bv, bv);
+                    bgmPlayer.seekTo((int) (currentMs % Math.max(1000, bgmPlayer.getDuration())));
+                    bgmPlayer.start();
                 } catch (Exception ignored) {}
             }
             handler.post(loop);
@@ -638,6 +739,10 @@ public class StudioView extends FrameLayout {
         if (voicePlayer != null) {
             try { voicePlayer.stop(); voicePlayer.release(); } catch (Exception ignored) {}
             voicePlayer = null;
+        }
+        if (bgmPlayer != null) {
+            try { bgmPlayer.stop(); bgmPlayer.release(); } catch (Exception ignored) {}
+            bgmPlayer = null;
         }
     }
 
@@ -903,21 +1008,134 @@ public class StudioView extends FrameLayout {
         handler.post(fsLoop);
     }
 
+    private void addMixerSlider(Context ctx, LinearLayout parent, String label, int val, int max, SeekBar.OnSeekBarChangeListener l) {
+        TextView tv = new TextView(ctx);
+        tv.setText(label);
+        tv.setTextColor(Theme.TEXT_DIM);
+        tv.setTextSize(11);
+        Theme.pad(tv, ctx, 0, 8, 0, 2);
+        parent.addView(tv);
+        SeekBar sb = new SeekBar(ctx);
+        sb.setMax(max);
+        sb.setProgress(Math.max(0, Math.min(max, val)));
+        sb.setOnSeekBarChangeListener(l);
+        parent.addView(sb);
+    }
+
+    private void openCartoonStickerPicker() {
+        final Context ctx = getContext();
+        final String[] labels = {
+                "🧑 ২ডি কার্টুন: হোস্ট (Host)",
+                "💻 ২ডি কার্টুন: কোডার (Coder)",
+                "🕌 ২ডি কার্টুন: ইসলামিক (Islamic)",
+                "🎓 ২ডি কার্টুন: টিচার (Teacher)",
+                "🚀 স্টিকার: রকেট (Rocket)",
+                "🔥 স্টিকার: ফায়ার (Fire)",
+                "💡 স্টিকার: আইডিয়া বাল্ব",
+                "🏆 স্টিকার: ট্রফি (Trophy)",
+                "❤️ স্টিকার: হার্ট (Heart)",
+                "▶ স্টিকার: SUBSCRIBE বাটন"
+        };
+        final String[] types = {
+                "cartoon_host", "cartoon_coder", "cartoon_islamic", "cartoon_teacher",
+                "sticker_rocket", "sticker_fire", "sticker_lightbulb", "sticker_trophy",
+                "sticker_heart", "sticker_subscribe"
+        };
+        new AlertDialog.Builder(ctx)
+                .setTitle("🎭 কার্টুন ও স্টিকার যোগ করুন")
+                .setItems(labels, new DialogInterface.OnClickListener() {
+                    public void onClick(DialogInterface d, int which) {
+                        Cue target = null;
+                        for (Cue c : project.cues) {
+                            if (currentMs >= c.start && currentMs <= c.end) { target = c; break; }
+                        }
+                        if (target == null && !project.cues.isEmpty()) target = project.cues.get(0);
+                        if (target == null) return;
+                        Element el = new Element("cs_" + System.currentTimeMillis() % 10000, types[which]);
+                        el.x = 0.5f;
+                        el.y = 0.52f;
+                        el.w = types[which].startsWith("cartoon_") ? 0.45f : 0.24f;
+                        el.h = types[which].startsWith("cartoon_") ? 0.30f : 0.16f;
+                        target.elements.add(el);
+                        ProjectStore.save(ctx, project);
+                        filmView.invalidate();
+                        Toast.makeText(ctx, "যুক্ত হয়েছে! 'Edit চালু' দিয়ে সরান বা বড় করুন", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .show();
+    }
+
     private void openCodeEditor() {
         final Context ctx = getContext();
+        final String[] mode = {"json"};
+
+        LinearLayout wrap = new LinearLayout(ctx);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        Theme.pad(wrap, ctx, 10, 8, 10, 8);
+
+        LinearLayout tabs = new LinearLayout(ctx);
+        tabs.setOrientation(LinearLayout.HORIZONTAL);
+        Theme.pad(tabs, ctx, 0, 0, 0, 8);
+
         final EditText ed = new EditText(ctx);
         ed.setText(MotionJson.toJson(project));
         ed.setTextColor(Theme.CYAN);
         ed.setBackgroundColor(0xFF0A0E17);
         ed.setTextSize(11);
+        ed.setMinLines(10);
+        ed.setMaxLines(14);
         ed.setTypeface(FontManager.get(ctx, "JetBrainsMono-Regular.ttf"));
-        Theme.pad(ed, ctx, 12, 12, 12, 12);
+        Theme.pad(ed, ctx, 10, 10, 10, 10);
+
+        TextView tJson = topChip(ctx, "{ } JSON", Theme.GOLD);
+        tJson.setOnClickListener(new OnClickListener() {
+            public void onClick(View v) {
+                mode[0] = "json";
+                ed.setText(MotionJson.toJson(project));
+            }
+        });
+        tabs.addView(tJson);
+
+        TextView tHyper = topChip(ctx, "🌐 HyperFrames", Theme.CYAN);
+        tHyper.setOnClickListener(new OnClickListener() {
+            public void onClick(View v) {
+                mode[0] = "html";
+                ed.setText(com.chandanmotion.studio.data.PythonExporter.toHyperFramesHtml(project));
+            }
+        });
+        tabs.addView(tHyper);
+
+        TextView tPy = topChip(ctx, "🐍 Python", Theme.EMERALD);
+        tPy.setOnClickListener(new OnClickListener() {
+            public void onClick(View v) {
+                mode[0] = "py";
+                ed.setText(com.chandanmotion.studio.data.PythonExporter.toPythonScript(project));
+            }
+        });
+        tabs.addView(tPy);
+
+        TextView tRun = topChip(ctx, "▶ HTML Run", Theme.VIOLET);
+        tRun.setOnClickListener(new OnClickListener() {
+            public void onClick(View v) {
+                String html = "html".equals(mode[0]) ? ed.getText().toString()
+                        : com.chandanmotion.studio.data.PythonExporter.toHyperFramesHtml(project);
+                openHyperFramesPreview(html);
+            }
+        });
+        tabs.addView(tRun);
+
+        wrap.addView(tabs);
+        wrap.addView(ed);
 
         new AlertDialog.Builder(ctx)
-                .setTitle("{ } Motion JSON Code Studio")
-                .setView(ed)
-                .setPositiveButton("Apply & Render", new DialogInterface.OnClickListener() {
+                .setTitle("💻 Pro Coder Studio (JSON / HyperFrames / Python)")
+                .setView(wrap)
+                .setPositiveButton("Apply JSON", new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int w) {
+                        if (!"json".equals(mode[0])) {
+                            actions.onCopyText(ed.getText().toString(), "কোড কপি হয়েছে!");
+                            return;
+                        }
                         String err = MotionJson.applyToProject(project, ed.getText().toString());
                         if (err != null) {
                             Toast.makeText(ctx, err, Toast.LENGTH_LONG).show();
@@ -930,30 +1148,79 @@ public class StudioView extends FrameLayout {
                         }
                     }
                 })
-                .setNeutralButton("Copy", new DialogInterface.OnClickListener() {
+                .setNeutralButton("Copy Code", new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int w) {
-                        actions.onCopyText(ed.getText().toString(), "JSON কপি হয়েছে");
+                        actions.onCopyText(ed.getText().toString(), "কোড কপি হয়েছে");
                     }
                 })
                 .setNegativeButton("বন্ধ", null)
                 .show();
     }
 
+    private void openHyperFramesPreview(String html) {
+        final Context ctx = getContext();
+        final android.app.Dialog dlg = new android.app.Dialog(ctx, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        LinearLayout root = new LinearLayout(ctx);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(Theme.BG);
+
+        final android.webkit.WebView wv = new android.webkit.WebView(ctx);
+        wv.getSettings().setJavaScriptEnabled(true);
+        wv.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
+        root.addView(wv, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
+
+        LinearLayout bar = new LinearLayout(ctx);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setBackgroundColor(Theme.SURFACE);
+        Theme.pad(bar, ctx, 12, 10, 12, 10);
+
+        SeekBar sb = new SeekBar(ctx);
+        final int totalDs = Math.max(20, (int) (project.endMs() / 100));
+        sb.setMax(totalDs);
+        sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar s, int p, boolean u) {
+                wv.evaluateJavascript("if(window.__seekTo) window.__seekTo(" + (p / 10.0) + ");", null);
+            }
+            public void onStartTrackingTouch(SeekBar s) {}
+            public void onStopTrackingTouch(SeekBar s) {}
+        });
+        bar.addView(sb, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView cls = topChip(ctx, "✕ বন্ধ", Theme.ROSE);
+        cls.setOnClickListener(new OnClickListener() {
+            public void onClick(View v) { dlg.dismiss(); }
+        });
+        bar.addView(cls);
+        root.addView(bar);
+
+        dlg.setContentView(root);
+        dlg.show();
+    }
+
     private void startExportDialog() {
         final Context ctx = getContext();
         stopPlayback();
-        final String[] opts = {"720p HD (দ্রুত এক্সপোর্ট)", "1080p Full HD (প্রো কোয়ালিটি)"};
+        final String[] opts = {
+                "720p HD • 30 FPS (দ্রুত এক্সপোর্ট)",
+                "1080p Full HD • 30 FPS (হাই কোয়ালিটি)",
+                "1080p Full HD • 60 FPS Pro (২৪ Mbps সুপার স্মুথ)"
+        };
         new AlertDialog.Builder(ctx)
-                .setTitle("MP4 ভিডিও এক্সপোর্ট")
+                .setTitle("🎬 Pro MP4 ভিডিও এক্সপোর্ট")
                 .setItems(opts, new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int which) {
-                        runExport(which == 1);
+                        VideoExporter.ExportConfig cfg = new VideoExporter.ExportConfig();
+                        cfg.hd1080 = (which >= 1);
+                        cfg.fps60 = (which == 2);
+                        cfg.proBitrate = (which == 2);
+                        runExport(cfg);
                     }
                 })
                 .show();
     }
 
-    private void runExport(final boolean hd1080) {
+    private void runExport(final VideoExporter.ExportConfig cfg) {
         final Context ctx = getContext();
         LinearLayout box = new LinearLayout(ctx);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -986,7 +1253,7 @@ public class StudioView extends FrameLayout {
                 if (project.showLogo && project.logoPath != null && !project.logoPath.isEmpty()) {
                     try { logo = BitmapFactory.decodeFile(project.logoPath); } catch (Exception ignored) {}
                 }
-                final VideoExporter.Result res = VideoExporter.export(ctx, project, af, logo, hd1080, new VideoExporter.Progress() {
+                final VideoExporter.Result res = VideoExporter.export(ctx, project, af, logo, cfg, new VideoExporter.Progress() {
                     public void onProgress(final float frac, final String stage) {
                         handler.post(new Runnable() {
                             public void run() {

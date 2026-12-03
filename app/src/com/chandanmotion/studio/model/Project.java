@@ -57,6 +57,12 @@ public class Project {
     public String watermark = "ChandanMotion";
 
     public String audioPath = "";
+    public String bgmName = "none"; // none, nasheed_ambient.m4a, cinematic_epic.m4a, lofi_chill.m4a, tech_coder.m4a, inspirational_piano.m4a
+    public float bgmVolume = 0.28f;
+    public float voiceVolume = 1.0f;
+    public long audioTrimStartMs = 0;
+    public long audioTrimEndMs = 0;
+    public String hyperHtml = "";
     public String srtText = "";
     public String planJson = "";
     public String rawJson = "";

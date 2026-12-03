@@ -81,7 +81,7 @@ public class HomeDashboardView extends FrameLayout {
         brandCol.addView(titleRow);
 
         TextView devSub = new TextView(ctx);
-        devSub.setText("Developed by Chandan Das  •  v1.0");
+        devSub.setText("Developed by Chandan Das  •  v2.0 Pro");
         devSub.setTextColor(Theme.CYAN);
         devSub.setTextSize(11);
         devSub.setTypeface(FontManager.get(ctx, "JetBrainsMono-Regular.ttf"));
@@ -223,7 +223,7 @@ public class HomeDashboardView extends FrameLayout {
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         slp.topMargin = Theme.dp(ctx, 14);
-        String[] st = {"22 Looks", "8 Bangla Fonts", "1080p MP4", "100% Offline"};
+        String[] st = {"22 Looks", "11 Fonts", "5 BGM", "2D Cartoon", "60fps MP4"};
         for (String s : st) {
             TextView tv = new TextView(ctx);
             tv.setText("• " + s);

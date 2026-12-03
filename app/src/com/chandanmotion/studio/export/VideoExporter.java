@@ -3,6 +3,7 @@ package com.chandanmotion.studio.export;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.res.AssetFileDescriptor;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.media.MediaCodec;
@@ -29,9 +30,15 @@ import java.nio.ShortBuffer;
 
 /**
  * Renders the project to a real MP4 (H.264 video + AAC audio) using on-device Android codecs.
- * Supports 720p and 1080p export + voice track + offline SFX mixing.
+ * Supports 720p/1080p, 30/60 FPS, High Bitrate Pro, Audio Trim, Voice + BGM + SFX Mixer.
  */
 public class VideoExporter {
+
+    public static class ExportConfig {
+        public boolean hd1080 = false;
+        public boolean fps60 = false;
+        public boolean proBitrate = false;
+    }
 
     public interface Progress {
         void onProgress(float fraction, String stage);
@@ -45,8 +52,9 @@ public class VideoExporter {
         public boolean cancelled;
     }
 
-    public static Result export(Context ctx, Project p, File audioFile, Bitmap logo, boolean hd1080, Progress cb) {
+    public static Result export(Context ctx, Project p, File audioFile, Bitmap logo, ExportConfig cfg, Progress cb) {
         Result res = new Result();
+        if (cfg == null) cfg = new ExportConfig();
         File cache = new File(ctx.getCacheDir(), "cm_export");
         if (!cache.exists()) cache.mkdirs();
         File videoOnly = new File(cache, "video.mp4");
@@ -58,13 +66,14 @@ public class VideoExporter {
 
         try {
             int w = p.w, h = p.h;
-            if (hd1080) {
+            if (cfg.hd1080) {
                 float scale = 1080f / Math.min(w, h);
                 w = Math.round(w * scale);
                 h = Math.round(h * scale);
             }
             if (w % 2 == 1) w--;
             if (h % 2 == 1) h--;
+            int exportFps = cfg.fps60 ? 60 : Math.max(24, p.fps);
 
             long duration = Math.max(1500, p.endMs());
             FilmRenderer renderer = new FilmRenderer(ctx, p);
@@ -72,17 +81,18 @@ public class VideoExporter {
             renderer.showSafeZone = false;
             renderer.selectedElementId = "";
 
-            if (cb != null) cb.onProgress(0f, "ভিডিও রেন্ডার হচ্ছে…");
-            encodeVideo(p, renderer, w, h, duration, videoOnly, cb);
+            if (cb != null) cb.onProgress(0f, "ভিডিও রেন্ডার হচ্ছে (" + (cfg.hd1080 ? "1080p " : "720p ") + exportFps + "fps)…");
+            encodeVideo(p, renderer, w, h, exportFps, cfg.proBitrate, duration, videoOnly, cb);
             renderer.clearCache();
             if (cb != null && cb.isCancelled()) { res.cancelled = true; return res; }
 
-            if (cb != null) cb.onProgress(0.76f, "অডিও প্রসেস হচ্ছে…");
-            boolean hasAudio = false;
+            if (cb != null) cb.onProgress(0.76f, "অডিও, BGM ও SFX মিক্স হচ্ছে…");
             boolean hasVoice = audioFile != null && audioFile.exists();
-            if (hasVoice || p.sfx) {
+            boolean hasBgm = p.bgmName != null && !p.bgmName.isEmpty() && !"none".equalsIgnoreCase(p.bgmName);
+            boolean hasAudio = false;
+            if (hasVoice || hasBgm || p.sfx) {
                 try {
-                    encodeAudio(p, hasVoice ? audioFile : null, audioOnly, duration, cb);
+                    encodeAudio(ctx, p, hasVoice ? audioFile : null, hasBgm, audioOnly, duration, cb);
                     hasAudio = true;
                 } catch (Exception e) {
                     audioOnly.delete();
@@ -115,13 +125,14 @@ public class VideoExporter {
     private static int lastVideoTrack = -1;
     private static boolean videoEos = false;
 
-    private static void encodeVideo(Project p, FilmRenderer renderer, int w, int h,
+    private static void encodeVideo(Project p, FilmRenderer renderer, int w, int h, int fps, boolean proBitrate,
                                     long durationMs, File out, Progress cb) throws Exception {
         MediaFormat fmt = MediaFormat.createVideoFormat("video/avc", w, h);
         fmt.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible);
-        int bitrate = (int) Math.min(18_000_000, Math.max(3_500_000, (long) (w * h * p.fps * 0.14)));
+        double mult = proBitrate ? 0.22 : 0.14;
+        int bitrate = (int) Math.min(24_000_000, Math.max(4_000_000, (long) (w * h * fps * mult)));
         fmt.setInteger(MediaFormat.KEY_BIT_RATE, bitrate);
-        fmt.setInteger(MediaFormat.KEY_FRAME_RATE, p.fps);
+        fmt.setInteger(MediaFormat.KEY_FRAME_RATE, fps);
         fmt.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 2);
 
         MediaCodec codec = MediaCodec.createEncoderByType("video/avc");
@@ -146,8 +157,8 @@ public class VideoExporter {
         Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bmp);
         int[] px = new int[w * h];
-        int totalFrames = (int) Math.ceil(durationMs / 1000.0 * p.fps);
-        long frameUs = 1_000_000L / p.fps;
+        int totalFrames = (int) Math.ceil(durationMs / 1000.0 * fps);
+        long frameUs = 1_000_000L / fps;
         int colorFmt = 0;
         try {
             MediaFormat inf = codec.getInputFormat();
@@ -158,7 +169,7 @@ public class VideoExporter {
         try {
             for (int f = 0; f < totalFrames; f++) {
                 if (cb != null && cb.isCancelled()) throw new RuntimeException("cancelled");
-                long t = (long) (f * 1000L / p.fps);
+                long t = (long) (f * 1000L / fps);
                 bmp.eraseColor(0xFF000000);
                 renderer.draw(canvas, t);
 
@@ -308,86 +319,136 @@ public class VideoExporter {
         }
     }
 
-    private static void encodeAudio(Project project, File src, File out, long durationMs, Progress cb) throws Exception {
+    private static int[] decodeToPcm(MediaExtractor ex, ShortList dst) throws Exception {
+        int aTrack = -1;
+        MediaFormat inFmt = null;
+        for (int i = 0; i < ex.getTrackCount(); i++) {
+            MediaFormat f = ex.getTrackFormat(i);
+            String mime = f.getString(MediaFormat.KEY_MIME);
+            if (mime != null && mime.startsWith("audio/")) {
+                aTrack = i;
+                inFmt = f;
+                break;
+            }
+        }
+        if (aTrack < 0) return new int[]{44100, 2};
+        ex.selectTrack(aTrack);
+        int sr = inFmt.containsKey(MediaFormat.KEY_SAMPLE_RATE) ? inFmt.getInteger(MediaFormat.KEY_SAMPLE_RATE) : 44100;
+        int ch = inFmt.containsKey(MediaFormat.KEY_CHANNEL_COUNT) ? Math.min(2, Math.max(1, inFmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT))) : 1;
+
+        MediaCodec dec = MediaCodec.createDecoderByType(inFmt.getString(MediaFormat.KEY_MIME));
+        dec.configure(inFmt, null, null, 0);
+        dec.start();
+        MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
+        boolean eos = false;
+        while (!eos) {
+            int in = dec.dequeueInputBuffer(10000);
+            if (in >= 0) {
+                ByteBuffer buf = dec.getInputBuffer(in);
+                int sz = ex.readSampleData(buf, 0);
+                if (sz < 0) {
+                    dec.queueInputBuffer(in, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
+                    eos = true;
+                } else {
+                    dec.queueInputBuffer(in, 0, sz, ex.getSampleTime(), 0);
+                    ex.advance();
+                }
+            }
+            while (true) {
+                int o = dec.dequeueOutputBuffer(info, 0);
+                if (o == MediaCodec.INFO_TRY_AGAIN_LATER) break;
+                if (o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                    MediaFormat of = dec.getOutputFormat();
+                    if (of.containsKey(MediaFormat.KEY_SAMPLE_RATE)) sr = of.getInteger(MediaFormat.KEY_SAMPLE_RATE);
+                    if (of.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) ch = Math.min(2, Math.max(1, of.getInteger(MediaFormat.KEY_CHANNEL_COUNT)));
+                    continue;
+                }
+                if (o >= 0) {
+                    ByteBuffer ob = dec.getOutputBuffer(o);
+                    if (ob != null && info.size > 0) {
+                        ob.position(info.offset);
+                        ob.limit(info.offset + info.size);
+                        ShortBuffer sb = ob.asShortBuffer();
+                        while (sb.hasRemaining()) dst.add(sb.get());
+                    }
+                    dec.releaseOutputBuffer(o, false);
+                    if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) eos = true;
+                }
+                if (eos) break;
+            }
+        }
+        dec.stop();
+        dec.release();
+        return new int[]{sr, ch};
+    }
+
+    private static void encodeAudio(Context ctx, Project project, File src, boolean hasBgm,
+                                    File out, long durationMs, Progress cb) throws Exception {
         int sampleRate = 44100;
-        int channels = 1;
+        int channels = 2;
         ShortList pcm = new ShortList();
 
         if (src != null) {
+            ShortList rawVoice = new ShortList();
             MediaExtractor ex = new MediaExtractor();
             ex.setDataSource(src.getAbsolutePath());
-            int aTrack = -1;
-            MediaFormat inFmt = null;
-            for (int i = 0; i < ex.getTrackCount(); i++) {
-                MediaFormat f = ex.getTrackFormat(i);
-                String mime = f.getString(MediaFormat.KEY_MIME);
-                if (mime != null && mime.startsWith("audio/")) {
-                    aTrack = i;
-                    inFmt = f;
-                    break;
-                }
-            }
-            if (aTrack >= 0) {
-                ex.selectTrack(aTrack);
-                sampleRate = inFmt.containsKey(MediaFormat.KEY_SAMPLE_RATE) ? inFmt.getInteger(MediaFormat.KEY_SAMPLE_RATE) : 44100;
-                channels = inFmt.containsKey(MediaFormat.KEY_CHANNEL_COUNT) ? Math.min(2, Math.max(1, inFmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT))) : 1;
-                MediaCodec dec = MediaCodec.createDecoderByType(inFmt.getString(MediaFormat.KEY_MIME));
-                dec.configure(inFmt, null, null, 0);
-                dec.start();
-                MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
-                boolean eos = false;
-                while (!eos) {
-                    int in = dec.dequeueInputBuffer(10000);
-                    if (in >= 0) {
-                        ByteBuffer buf = dec.getInputBuffer(in);
-                        int sz = ex.readSampleData(buf, 0);
-                        if (sz < 0) {
-                            dec.queueInputBuffer(in, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
-                            eos = true;
-                        } else {
-                            dec.queueInputBuffer(in, 0, sz, ex.getSampleTime(), 0);
-                            ex.advance();
-                        }
-                    }
-                    while (true) {
-                        int o = dec.dequeueOutputBuffer(info, 0);
-                        if (o == MediaCodec.INFO_TRY_AGAIN_LATER) break;
-                        if (o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                            MediaFormat of = dec.getOutputFormat();
-                            if (of.containsKey(MediaFormat.KEY_SAMPLE_RATE)) sampleRate = of.getInteger(MediaFormat.KEY_SAMPLE_RATE);
-                            if (of.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) channels = Math.min(2, Math.max(1, of.getInteger(MediaFormat.KEY_CHANNEL_COUNT)));
-                            continue;
-                        }
-                        if (o >= 0) {
-                            ByteBuffer ob = dec.getOutputBuffer(o);
-                            if (ob != null && info.size > 0) {
-                                ob.position(info.offset);
-                                ob.limit(info.offset + info.size);
-                                ShortBuffer sb = ob.asShortBuffer();
-                                while (sb.hasRemaining()) pcm.add(sb.get());
-                            }
-                            dec.releaseOutputBuffer(o, false);
-                            if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) eos = true;
-                        }
-                        if (eos) break;
-                    }
-                }
-                dec.stop();
-                dec.release();
-            }
+            int[] meta = decodeToPcm(ex, rawVoice);
             ex.release();
+            sampleRate = meta[0];
+            channels = meta[1];
+
+            // Apply audio trim and voiceVolume
+            int trimStart = (int) ((project.audioTrimStartMs * sampleRate / 1000L) * channels);
+            int trimEnd = project.audioTrimEndMs > project.audioTrimStartMs
+                    ? (int) ((project.audioTrimEndMs * sampleRate / 1000L) * channels)
+                    : rawVoice.size();
+            trimStart = Math.max(0, Math.min(rawVoice.size(), trimStart));
+            trimEnd = Math.max(trimStart, Math.min(rawVoice.size(), trimEnd));
+
+            for (int i = trimStart; i < trimEnd; i++) {
+                int v = Math.round(rawVoice.get(i) * project.voiceVolume);
+                pcm.add((short) Math.max(-32768, Math.min(32767, v)));
+            }
         }
 
-        // Pad silence up to durationMs so SFX can mix cleanly even without voice file
         int neededSamples = (int) ((durationMs * sampleRate / 1000L) * channels);
         while (pcm.size() < neededSamples) pcm.add((short) 0);
+
+        // Mix built-in Background Music from assets/bgm/<bgmName>
+        if (hasBgm) {
+            try {
+                AssetFileDescriptor afd = ctx.getAssets().openFd("bgm/" + project.bgmName);
+                MediaExtractor bx = new MediaExtractor();
+                bx.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
+                ShortList bgmRaw = new ShortList();
+                int[] bMeta = decodeToPcm(bx, bgmRaw);
+                bx.release();
+                afd.close();
+
+                if (bgmRaw.size() > 0) {
+                    int bSr = bMeta[0], bCh = bMeta[1];
+                    float vol = src != null ? (project.bgmVolume * 0.65f) : project.bgmVolume;
+                    int frames = neededSamples / channels;
+                    int bFrames = bgmRaw.size() / bCh;
+                    for (int f = 0; f < frames; f++) {
+                        int bf = (int) (((long) f * bSr / sampleRate) % Math.max(1, bFrames));
+                        for (int c = 0; c < channels; c++) {
+                            int bc = Math.min(c, bCh - 1);
+                            short bs = bgmRaw.get(bf * bCh + bc);
+                            int mixed = pcm.get(f * channels + c) + Math.round(bs * vol);
+                            pcm.set(f * channels + c, (short) Math.max(-32768, Math.min(32767, mixed)));
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {}
+        }
 
         if (cb != null) cb.onProgress(0.81f, "সাউন্ড ইফেক্ট মেশানো হচ্ছে…");
         Sfx.mix(pcm, project, sampleRate, channels, durationMs);
 
         MediaFormat af = MediaFormat.createAudioFormat("audio/mp4a-latm", sampleRate, channels);
         af.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC);
-        af.setInteger(MediaFormat.KEY_BIT_RATE, channels == 2 ? 128000 : 64000);
+        af.setInteger(MediaFormat.KEY_BIT_RATE, channels == 2 ? 192000 : 96000);
         af.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 16384);
         MediaCodec enc = MediaCodec.createEncoderByType("audio/mp4a-latm");
         enc.configure(af, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);

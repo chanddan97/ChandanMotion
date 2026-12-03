@@ -1,18 +1,25 @@
-# ChandanMotion — Pro Coder & Motion Graphics Studio
+# ChandanMotion v2.0 — Pro Coder, 2D Cartoon & Motion Studio
 
 **Developed by Chandan Das**
 
-100% Free, Offline Android Motion Graphics Studio powered by a Two-Step Claude Workflow, Cartesia/Custom Voice Auto-Sync, Interactive Canvas Tap-to-Edit, and on-device H.264/AAC MP4 Export.
+100% Free, Self-Contained & Offline Android Motion Graphics Studio powered by In-Built Assets (5 Stereo BGM Tracks, 11 Bangla/Coder Fonts, 22 Studio Looks, 2D Cartoon & Vector Sticker Engine, Built-in Demo Guide Video), Two-Step Claude Workflow, Offline Auto-Scene Generator, HyperFrames HTML5/Python Frame-by-Frame Code Engine, and 1080p 60fps MP4 Export.
 
-## Features
-- **Animated Splash & Coder Studio UI**: 60fps animated studio background, spring touch buttons, and `"Developed by Chandan Das"` golden shimmer splash.
-- **Two-Step Claude Integration**: Step 1 Scene Plan (`bm: "plan"`) -> Step 2 Full Motion JSON with `img1..imgN` photo attachment + Auto Clipboard Detection on return from Claude.
-- **22 Studio Looks & 8 Bundled Bangla/Coder Fonts**: `Hind Siliguri`, `Baloo Da 2`, `Anek Bangla`, `Galada`, `Noto Sans/Serif Bengali`, `JetBrains Mono`.
-- **11 Subtitle Styles**: Word Box, Pop Word, Karaoke, Glow Karaoke, Bold Viral, Yellow Bar, Bubble, Neon, Black Box, Clean.
-- **Interactive Tap-to-Edit & `{ } Code` Studio**: Tap & drag elements on Canvas, adjust Scale/Pan/Color, or edit raw JSON live.
-- **Offline Voice Auto-Sync (`মিলিয়ে দিন`)**: Decodes MP3/WAV/M4A via `MediaExtractor`/`MediaCodec` and aligns scene & word timings to natural speech pauses without any paid API key.
-- **Built-in Demo Video Guide**: Start-to-finish tutorial video embedded right inside the app (`res/raw/demo_guide.mp4`).
-- **720p / 1080p MP4 Export**: On-device `MediaCodec` + `MediaMuxer` with procedural SFX mixing.
+## Features (v2.0 Pro)
+- **Animated Splash & Coder Studio UI**: 60fps animated studio background with equalizer waveform, spring touch buttons, `< ▶ >` emblem, and `"Developed by Chandan Das"` golden shimmer splash.
+- **100% In-Built Assets (Zero External Libraries)**:
+  - **5 Built-in Stereo BGM Tracks** (`Nasheed Ambient`, `Cinematic Epic`, `Lo-Fi Chill`, `Tech Coder`, `Inspirational Piano`)
+  - **11 Bundled Fonts** (`Hind Siliguri`, `Baloo Da 2`, `Anek Bangla`, `Galada`, `Atma Cartoon`, `Mina`, `Tiro Bangla`, `Noto Sans/Serif Bengali`, `JetBrains Mono`)
+  - **22 Studio Looks** & **10+ Subtitle Styles**
+  - **Built-in Demo Video Guide** (`res/raw/demo_guide.mp4`)
+- **2D Cartoon & Vector Sticker Engine**: Frame-by-frame deterministic animated characters (`cartoon_host`, `cartoon_coder`, `cartoon_islamic`, `cartoon_teacher`) with blinking eyes, talking lip-sync, and waving arms + animated stickers (`rocket`, `fire`, `lightbulb`, `trophy`, `heart`, `subscribe`).
+- **3 Ways to Create Videos**:
+  1. **Photo + Two-Step Claude AI** (Scene Plan -> Attach `img1..imgN` -> Full Motion JSON + Auto Clipboard Paste)
+  2. **Script -> Claude JSON** or **100% Offline Auto-Generator (No Claude Needed)**
+  3. **Voice / SRT -> Motion Captions**
+- **Pro Coder Studio (`{ } Code`)**: Edit live Motion JSON, inspect plain-Bangla JSON breakdown (`🔍 JSON বুঝুন`), preview & scrub **HyperFrames HTML5** inside WebView, or export **Python Frame-by-Frame (PIL + FFmpeg)** render script!
+- **Multi-Scene Visual Preview & Fullscreen Player**: Preview rendered thumbnails for every scene side-by-side before exporting.
+- **Audio Mixer, Trim & Offline Voice Auto-Sync (`মিলিয়ে দিন`)**: Balance Voice + BGM volumes, trim audio start, and sync scene durations automatically.
+- **Pro MP4 Export**: `720p HD`, `1080p Full HD 30 FPS`, and `1080p Full HD 60 FPS Pro (24 Mbps)`.
 
 ## Build (On-device Termux)
 ```bash

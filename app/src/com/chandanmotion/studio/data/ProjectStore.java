@@ -79,6 +79,12 @@ public class ProjectStore {
             obj.put("logoPath", p.logoPath);
             obj.put("watermark", p.watermark);
             obj.put("audioPath", p.audioPath);
+            obj.put("bgmName", p.bgmName);
+            obj.put("bgmVolume", p.bgmVolume);
+            obj.put("voiceVolume", p.voiceVolume);
+            obj.put("audioTrimStartMs", p.audioTrimStartMs);
+            obj.put("audioTrimEndMs", p.audioTrimEndMs);
+            obj.put("hyperHtml", p.hyperHtml);
             obj.put("srtText", p.srtText);
             obj.put("planJson", p.planJson);
             obj.put("motionJson", MotionJson.toJson(p));
@@ -162,6 +168,12 @@ public class ProjectStore {
             p.logoPath = obj.optString("logoPath", "");
             p.watermark = obj.optString("watermark", "ChandanMotion");
             p.audioPath = obj.optString("audioPath", "");
+            p.bgmName = obj.optString("bgmName", "none");
+            p.bgmVolume = (float) obj.optDouble("bgmVolume", 0.28);
+            p.voiceVolume = (float) obj.optDouble("voiceVolume", 1.0);
+            p.audioTrimStartMs = obj.optLong("audioTrimStartMs", 0);
+            p.audioTrimEndMs = obj.optLong("audioTrimEndMs", 0);
+            p.hyperHtml = obj.optString("hyperHtml", "");
             p.srtText = obj.optString("srtText", "");
             p.planJson = obj.optString("planJson", "");
 

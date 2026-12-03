@@ -500,6 +500,28 @@ public class WizardView extends FrameLayout {
         });
         step4Card.addView(applyReplyBtn, arlp);
 
+        TextView offlineGenBtn = new TextView(ctx);
+        offlineGenBtn.setText("⚡ অফলাইন অটো-ভিডিও বানান (Claude ছাড়াই ২ডি কার্টুন + ছবি)");
+        offlineGenBtn.setTextColor(Theme.TEXT_DARK);
+        offlineGenBtn.setTextSize(13);
+        offlineGenBtn.setGravity(Gravity.CENTER);
+        offlineGenBtn.setTypeface(FontManager.get(ctx, "HindSiliguri-Bold.ttf"));
+        offlineGenBtn.setBackground(Theme.gradBtn(ctx, Theme.VIOLET, 0xFF7C3AED, 12));
+        Theme.pad(offlineGenBtn, ctx, 12, 13, 12, 13);
+        LinearLayout.LayoutParams oglp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        oglp.topMargin = Theme.dp(ctx, 10);
+        AnimHelper.applySpringTouch(offlineGenBtn);
+        offlineGenBtn.setOnClickListener(new OnClickListener() {
+            public void onClick(View v) {
+                project.promptText = promptInput.getText().toString().trim();
+                com.chandanmotion.studio.data.OfflineGenerator.generate(project, project.promptText, "cartoon_host");
+                ProjectStore.save(ctx, project);
+                actions.onProjectReady(project);
+            }
+        });
+        step4Card.addView(offlineGenBtn, oglp);
+
         planStatusBanner = new TextView(ctx);
         planStatusBanner.setVisibility(GONE);
         planStatusBanner.setTextColor(Theme.EMERALD);

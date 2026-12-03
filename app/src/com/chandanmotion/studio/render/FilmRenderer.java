@@ -341,7 +341,11 @@ public class FilmRenderer {
                 drawCodeBlock(canvas, cw, ch, ew, eh, el, a, tpl);
                 break;
             default:
-                drawTextEl(canvas, cw, ch, el, a, tpl);
+                if (CartoonEngine.isCartoonOrSticker(tp)) {
+                    CartoonEngine.draw(canvas, tp, ew, eh, t, tpl.accent, a);
+                } else {
+                    drawTextEl(canvas, cw, ch, el, a, tpl);
+                }
                 break;
         }
 

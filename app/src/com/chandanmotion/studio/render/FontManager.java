@@ -14,6 +14,9 @@ public class FontManager {
             "BalooDa2-Bold.ttf",
             "AnekBangla-Bold.ttf",
             "Galada-Regular.ttf",
+            "Atma-Bold.ttf",
+            "Mina-Bold.ttf",
+            "TiroBangla-Regular.ttf",
             "NotoSansBengali.ttf",
             "NotoSerifBengali.ttf",
             "JetBrainsMono-Regular.ttf"
@@ -25,6 +28,9 @@ public class FontManager {
             "Baloo Da 2 Bold",
             "Anek Bangla Bold",
             "Galada Stylish",
+            "Atma Cartoon Bold",
+            "Mina Modern Bold",
+            "Tiro Bangla Classic",
             "Noto Sans Bengali",
             "Noto Serif Bengali",
             "JetBrains Mono (Code)"
