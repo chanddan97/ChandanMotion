@@ -27,6 +27,7 @@ import com.chandanmotion.studio.model.Project;
 import com.chandanmotion.studio.render.FontManager;
 import com.chandanmotion.studio.ui.DemoGuideDialog;
 import com.chandanmotion.studio.ui.HomeDashboardView;
+import com.chandanmotion.studio.ui.PythonCartoonStudioView;
 import com.chandanmotion.studio.ui.SplashView;
 import com.chandanmotion.studio.ui.StudioView;
 import com.chandanmotion.studio.ui.Theme;
@@ -49,6 +50,7 @@ public class MainActivity extends Activity {
     private HomeDashboardView homeView;
     private WizardView wizardView;
     private StudioView studioView;
+    private PythonCartoonStudioView pyStudioView;
     private Project activeProject;
 
     @Override
@@ -89,17 +91,22 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        // Auto-detect Claude Plan or Full JSON when returning to ChandanMotion
+        // Auto-detect Claude Plan / Full JSON / Python Cartoon Script when returning to ChandanMotion
+        String clip = readClipboard();
         if (wizardView != null && wizardView.getParent() != null) {
-            String clip = readClipboard();
             if (clip != null && clip.contains("\"scenes\"")) {
                 wizardView.onClipboardDetected(clip);
+            }
+        } else if (pyStudioView != null && pyStudioView.getParent() != null) {
+            if (clip != null && (clip.contains("def scene_") || clip.contains("draw_cartoon") || clip.contains("draw_sky"))) {
+                pyStudioView.onClipboardDetected(clip);
             }
         }
     }
 
     private void setScreen(View v) {
         if (studioView != null && studioView != v) studioView.stopPlayback();
+        if (pyStudioView != null && pyStudioView != v) pyStudioView.stop();
         root.removeAllViews();
         root.addView(v, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
@@ -114,6 +121,10 @@ public class MainActivity extends Activity {
             public void onOpenScriptMode() {
                 Project p = ProjectStore.createNew(MainActivity.this);
                 showWizard(p, true);
+            }
+            public void onOpenPythonCartoon() {
+                Project p = ProjectStore.createNew(MainActivity.this);
+                showPythonCartoonStudio(p);
             }
             public void onOpenJsonPaste() {
                 openDirectJsonDialog();
@@ -150,6 +161,22 @@ public class MainActivity extends Activity {
             }
         });
         setScreen(homeView);
+    }
+
+    private void showPythonCartoonStudio(Project p) {
+        this.activeProject = p;
+        pyStudioView = new PythonCartoonStudioView(this, p, new PythonCartoonStudioView.Actions() {
+            public void onBack() { showHome(); }
+            public void onCopyAndOpenClaude(String prompt, String toast) {
+                copyText(prompt);
+                Toast.makeText(MainActivity.this, toast, Toast.LENGTH_LONG).show();
+                openClaude();
+            }
+            public void onOpenInStudio(Project ready) {
+                showStudio(ready);
+            }
+        });
+        setScreen(pyStudioView);
     }
 
     private void showWizard(Project p, boolean scriptMode) {
@@ -371,6 +398,9 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         if (studioView != null && studioView.getParent() != null) {
             ProjectStore.save(this, activeProject);
+            showHome();
+        } else if (pyStudioView != null && pyStudioView.getParent() != null) {
+            pyStudioView.stop();
             showHome();
         } else if (wizardView != null && wizardView.getParent() != null) {
             showHome();

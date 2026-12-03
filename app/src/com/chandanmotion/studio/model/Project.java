@@ -63,6 +63,7 @@ public class Project {
     public long audioTrimStartMs = 0;
     public long audioTrimEndMs = 0;
     public String hyperHtml = "";
+    public String pythonCode = "";
     public String srtText = "";
     public String planJson = "";
     public String rawJson = "";

@@ -45,10 +45,22 @@ public class FilmRenderer {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private PyCartoonEngine pyEngine;
+    private PyCartoonEngine.PyProgram pyProg;
 
     public FilmRenderer(Context ctx, Project p) {
         this.ctx = ctx;
         this.p = p;
+        refreshPythonProgram();
+    }
+
+    public void refreshPythonProgram() {
+        if (p != null && p.pythonCode != null && !p.pythonCode.trim().isEmpty()) {
+            if (pyEngine == null) pyEngine = new PyCartoonEngine(ctx);
+            pyProg = PyCartoonEngine.parse(p.pythonCode);
+        } else {
+            pyProg = null;
+        }
     }
 
     public void setLogo(Bitmap b) {
@@ -99,6 +111,17 @@ public class FilmRenderer {
         int w = canvas.getWidth();
         int h = canvas.getHeight();
         Tpl tpl = Tpls.byId(p.templateId);
+
+        // If Python 2D Cartoon Frame-by-Frame Script is active, render it directly!
+        if (pyProg != null && pyEngine != null) {
+            pyEngine.render(canvas, pyProg, tMs);
+            Cue cue = cueAt(tMs);
+            if (cue != null && p.showSubtitle) {
+                drawSubtitle(canvas, w, h, tpl, cue, tMs);
+            }
+            drawBranding(canvas, w, h, tpl);
+            return;
+        }
 
         // 1. Background gradient
         int bgTop = tpl.bgTop;
@@ -568,6 +591,31 @@ public class FilmRenderer {
             if (b != null) {
                 RectF dst = new RectF(cw * 0.12f, ch * 0.16f, cw * 0.88f, ch * 0.62f);
                 drawBitmapCover(canvas, b, dst, 0.5f, 0.5f, 235);
+            }
+        } else {
+            // Auto-render rich 2D Cartoon & Kinetic Motion visual so simple JSON never looks like plain subtitles!
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor((tpl.accent & 0x00FFFFFF) | 0x26000000);
+            canvas.drawCircle(cw * 0.5f, ch * 0.48f, Math.min(cw, ch) * 0.28f, paint);
+
+            String[] chars = {"cartoon_host", "cartoon_coder", "cartoon_teacher", "cartoon_islamic"};
+            int idx = Math.max(0, p.cues.indexOf(cue)) % chars.length;
+            float sz = Math.min(cw, ch) * 0.42f;
+            canvas.save();
+            canvas.translate(cw * 0.5f, ch * 0.52f);
+            CartoonEngine.draw(canvas, chars[idx], sz, sz, sceneT, tpl.accent, 255);
+            canvas.restore();
+
+            String headline = (cue.text != null && !cue.text.isEmpty()) ? cue.text : cue.voiceText;
+            if (headline != null && !headline.trim().isEmpty()) {
+                Element e = new Element("auto_h", "text");
+                e.text = headline;
+                e.size = 0.048f;
+                e.color = tpl.text;
+                canvas.save();
+                canvas.translate(cw * 0.5f, ch * 0.22f);
+                drawTextEl(canvas, cw, ch, e, 255, tpl);
+                canvas.restore();
             }
         }
         if (p.emojis && cue.emoji != null && !cue.emoji.isEmpty()) {

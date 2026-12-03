@@ -85,6 +85,7 @@ public class ProjectStore {
             obj.put("audioTrimStartMs", p.audioTrimStartMs);
             obj.put("audioTrimEndMs", p.audioTrimEndMs);
             obj.put("hyperHtml", p.hyperHtml);
+            obj.put("pythonCode", p.pythonCode);
             obj.put("srtText", p.srtText);
             obj.put("planJson", p.planJson);
             obj.put("motionJson", MotionJson.toJson(p));
@@ -174,6 +175,7 @@ public class ProjectStore {
             p.audioTrimStartMs = obj.optLong("audioTrimStartMs", 0);
             p.audioTrimEndMs = obj.optLong("audioTrimEndMs", 0);
             p.hyperHtml = obj.optString("hyperHtml", "");
+            p.pythonCode = obj.optString("pythonCode", "");
             p.srtText = obj.optString("srtText", "");
             p.planJson = obj.optString("planJson", "");
 

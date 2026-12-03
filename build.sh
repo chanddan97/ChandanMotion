@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 
 SDK="${ANDROID_JAR:-../bm-ref/sdk/android-34/android.jar}"
 OUT=build
-NAME="ChandanMotion-2.0"
+NAME="ChandanMotion-2.1"
 rm -rf $OUT/gen $OUT/obj $OUT/dex $OUT/res.zip $OUT/base.apk $OUT/raw.apk $OUT/unsigned.apk
 mkdir -p $OUT/gen $OUT/obj $OUT/dex
 
@@ -18,7 +18,7 @@ aapt2 link -o $OUT/base.apk -I "$SDK" \
   -A app/assets \
   --java $OUT/gen \
   --min-sdk-version 26 --target-sdk-version 34 \
-  --version-code 2 --version-name 2.0 \
+  --version-code 3 --version-name 2.1 \
   --no-version-vectors
 
 echo "[3/6] javac"

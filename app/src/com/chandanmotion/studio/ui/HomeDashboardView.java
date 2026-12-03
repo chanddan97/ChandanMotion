@@ -23,6 +23,7 @@ public class HomeDashboardView extends FrameLayout {
     public interface Actions {
         void onNewVideo();
         void onOpenScriptMode();
+        void onOpenPythonCartoon();
         void onOpenJsonPaste();
         void onOpenSrtVoice();
         void onOpenDemoGuide();
@@ -202,12 +203,12 @@ public class HomeDashboardView extends FrameLayout {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         r2lp.topMargin = Theme.dp(ctx, 10);
 
-        row2.addView(makeModeCard(ctx, "✨ Sample প্রজেক্ট", "৪-সিন মোশন প্রিভিউ\n১ ট্যাপে দেখুন", Theme.VIOLET, new OnClickListener() {
-            public void onClick(View v) { actions.onOpenSampleDemo(); }
+        row2.addView(makeModeCard(ctx, "🐍 Python 2D কার্টুন", "কোড লিখে ফ্রেম-বাই-ফ্রেম\n২ডি কার্টুন রেন্ডার", Theme.VIOLET, new OnClickListener() {
+            public void onClick(View v) { actions.onOpenPythonCartoon(); }
         }), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        View c4 = makeModeCard(ctx, "🎬 Demo ভিডিও", "শুরু থেকে শেষ\nব্যবহারের গাইড", Theme.EMERALD, new OnClickListener() {
-            public void onClick(View v) { actions.onOpenDemoGuide(); }
+        View c4 = makeModeCard(ctx, "✨ Sample প্রজেক্ট", "২ডি কার্টুন ও মোশন\n১ ট্যাপে প্রিভিউ", Theme.EMERALD, new OnClickListener() {
+            public void onClick(View v) { actions.onOpenSampleDemo(); }
         });
         LinearLayout.LayoutParams c4lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         c4lp.leftMargin = Theme.dp(ctx, 10);

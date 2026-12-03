@@ -118,18 +118,58 @@ public class Prompts {
     }
 
     public static String buildScriptPrompt(Project p, String scriptText) {
-        return "তুমি একজন প্রফেশনাল বাংলা মোশন-গ্রাফিক্স ডিরেক্টর (ChandanMotion Studio)।\n"
-                + "নিচের স্ক্রিপ্ট/গল্প থেকে সরাসরি পূর্ণাঙ্গ Motion JSON তৈরি করো (এক ধাপেই সিনসহ)।\n\n"
+        return "তুমি একজন প্রফেশনাল ২ডি কার্টুন ও মোশন-গ্রাফিক্স ডিরেক্টর (ChandanMotion Studio)।\n"
+                + "নিচের স্ক্রিপ্ট/গল্প থেকে শুধুমাত্র সাবটাইটেল নয়—প্রতিটি সিনের জন্য সম্পূর্ণ 2D Cartoon ও Motion Elements (`el[]`) সহ পূর্ণাঙ্গ JSON তৈরি করো।\n\n"
                 + "সেটিংস:\n"
                 + "- সাইজ: " + p.aspect + " (" + p.w + "x" + p.h + ")\n"
                 + "- Look/থিম: " + p.templateId + "\n"
-                + "- ভাষা: " + p.language + "\n"
-                + "- সাবটাইটেল: " + p.subStyle + "\n\n"
+                + "- ভাষা: " + p.language + "\n\n"
+                + "আবশ্যিক নিয়ম:\n"
+                + "1) প্রতিটি সিনে অবশ্যই `el[]` রাখতে হবে! `el[]`-তে ব্যবহার করো: `cartoon_host`, `cartoon_coder`, `cartoon_islamic`, `cartoon_teacher`, `sticker_rocket`, `sticker_lightbulb`, `sticker_fire`, `sticker_trophy`, `text`, `pillgrow`, `circle`।\n"
+                + "2) প্রতি সিনে `keys[]` দিয়ে অ্যানিমেশন দাও এবং `voiceText` লিখো।\n"
+                + "3) শুধু বৈধ JSON দাও, কোনো বাড়তি কথা লিখবে না।\n\n"
+                + "উদাহরণ ফরম্যাট:\n"
+                + "{\n"
+                + "  \"bm\": \"free\",\n"
+                + "  \"title\": \"গল্পের শিরোনাম\",\n"
+                + "  \"size\": \"" + p.aspect + "\",\n"
+                + "  \"look\": \"" + p.templateId + "\",\n"
+                + "  \"scenes\": [\n"
+                + "    {\n"
+                + "      \"id\": \"s1\", \"name\": \"Hook\", \"dur\": 3.5, \"enter\": \"iris\", \"sfx\": \"whoosh\",\n"
+                + "      \"voiceText\": \"এই সিনের ভয়েস কথা\",\n"
+                + "      \"el\": [\n"
+                + "        {\"id\": \"c1\", \"type\": \"circle\", \"x\": 0.5, \"y\": 0.45, \"w\": 0.6, \"h\": 0.35, \"color\": \"#22F5B731\"},\n"
+                + "        {\"id\": \"ch1\", \"type\": \"cartoon_host\", \"x\": 0.48, \"y\": 0.56, \"w\": 0.48, \"h\": 0.32},\n"
+                + "        {\"id\": \"t1\", \"type\": \"text\", \"text\": \"আকর্ষণীয় হেডলাইন\", \"x\": 0.5, \"y\": 0.24, \"size\": 0.056, \"color\": \"#FFFFFF\", \"keys\": [{\"t\":0,\"alpha\":0,\"y\":0.30},{\"t\":0.4,\"alpha\":1,\"y\":0.24}]},\n"
+                + "        {\"id\": \"p1\", \"type\": \"pillgrow\", \"text\": \"মূল পয়েন্ট\", \"x\": 0.5, \"y\": 0.12, \"w\": 0.55, \"bg\": \"#F5B731\", \"color\": \"#080B12\"}\n"
+                + "      ]\n"
+                + "    }\n"
+                + "  ]\n"
+                + "}\n\n"
+                + "এবার নিচের স্ক্রিপ্ট থেকে এই ফরম্যাটে পূর্ণাঙ্গ ২ডি কার্টুন ও মোশন JSON দাও:\n"
+                + (scriptText == null ? "" : scriptText.trim());
+    }
+
+    public static String buildPythonCartoonPrompt(Project p, String storyText) {
+        return "তুমি একজন প্রফেশনাল Python 2D Cartoon Animator (ChandanMotion Frame-by-Frame Python Engine)।\n"
+                + "নিচের গল্প বা আইডিয়া থেকে একটি পূর্ণাঙ্গ Python 2D কার্টুন ফ্রেম-বাই-ফ্রেম স্ক্রিপ্ট লিখে দাও।\n\n"
                 + "নিয়ম:\n"
-                + "1) স্ক্রিপ্টকে সুন্দর ছোট ছোট দৃশ্যে (scenes) ভাগ করো (প্রতি সিন ২.৫–৪.৫ সেকেন্ড)।\n"
-                + "2) প্রতি সিনে voiceText (ভয়েস লাইন), enter (iris/zoom/slide/blur), sfx (whoosh/pop/sparkle/boom), এবং el[] (text, pillgrow, circle, star, codeblock ইত্যাদি) দাও।\n"
-                + "3) শুধু বৈধ JSON দাও, কোনো বাড়তি ব্যাখ্যা নয়।\n\n"
-                + "স্ক্রিপ্ট:\n" + (scriptText == null ? "" : scriptText.trim());
+                + "1) প্রতিটি সিনের আগে `# scene: নাম | dur: সেকেন্ড | voice: বাংলা ভয়েস লাইন` কমেন্ট দাও, তারপর `def scene_1(t, dur):` ফাংশন লেখো।\n"
+                + "2) ফাংশনের ভেতর শুধুমাত্র নিচের বিল্ট-ইন ২ডি কার্টুন ফাংশনগুলো ব্যবহার করো (x, y হবে 0.0 থেকে 1.0):\n"
+                + "   - `draw_sky(\"#0EA5E9\", \"#BAE6FD\")`\n"
+                + "   - `draw_sun(x, y, radius)` / `draw_moon(x, y, radius)` / `draw_stars(t)` / `draw_clouds(t, count)`\n"
+                + "   - `draw_hills(\"#15803D\")` / `draw_ground(\"#16A34A\", y)` / `draw_road(y)`\n"
+                + "   - `draw_tree(x, y, scale)` / `draw_house(x, y, scale)` / `draw_car(x, y, \"#F5B731\", t)`\n"
+                + "   - `draw_cartoon(\"cartoon_host\", x, y, scale)` (অপশন: cartoon_host, cartoon_coder, cartoon_islamic, cartoon_teacher)\n"
+                + "   - `draw_sticker(\"sticker_rocket\", x, y, scale)` (অপশন: sticker_rocket, sticker_fire, sticker_lightbulb, sticker_trophy, sticker_heart, sticker_subscribe)\n"
+                + "   - `draw_speech_bubble(x, y, \"বাংলা ডায়ালগ\")`\n"
+                + "   - `draw_text(x, y, \"শিরোনাম\", 0.05, \"#FFFFFF\")` / `draw_pill(x, y, \"ব্যাজ\", \"#F5B731\", \"#080B12\")`\n"
+                + "3) অ্যানিমেশনের জন্য `t`, `dur`, `sin(t)`, `cos(t)`, `lerp(a, b, t/dur)` ব্যবহার করো (যেমন গাড়ি চলা, রকেট ওড়া)।\n"
+                + "4) শুধু বৈধ Python কোড দাও (`TITLE = \"...\"`, `SIZE = (" + p.w + ", " + p.h + ")`, `FPS = 30`)।\n\n"
+                + "গল্প / বিষয়:\n" + (storyText == null || storyText.trim().isEmpty()
+                        ? "একজন বাংলা ডেভেলপার ফোনেই কোড লিখে সুন্দর ২ডি কার্টুন ভিডিও বানাচ্ছে।"
+                        : storyText.trim());
     }
 
     public static String buildSrtPrompt(String srt) {
