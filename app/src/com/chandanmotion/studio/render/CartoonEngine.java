@@ -49,6 +49,18 @@ public class CartoonEngine {
             case "cartoon_teacher":
                 drawCharacter(canvas, size, tSec, accent, alpha, 3);
                 break;
+            case "cartoon_boy":
+                drawCharacter(canvas, size, tSec, accent, alpha, 4);
+                break;
+            case "cartoon_girl":
+                drawCharacter(canvas, size, tSec, accent, alpha, 5);
+                break;
+            case "cartoon_businessman":
+                drawCharacter(canvas, size, tSec, accent, alpha, 6);
+                break;
+            case "cartoon_doctor":
+                drawCharacter(canvas, size, tSec, accent, alpha, 7);
+                break;
             case "sticker_rocket":
                 drawRocket(canvas, size, tSec, accent, alpha);
                 break;
@@ -70,13 +82,19 @@ public class CartoonEngine {
         }
     }
 
-    /** mode: 0=host, 1=coder, 2=islamic, 3=teacher */
+    /** mode: 0=host, 1=coder, 2=islamic, 3=teacher, 4=boy, 5=girl, 6=businessman, 7=doctor */
     private static void drawCharacter(Canvas c, float s, float t, int accent, int a, int mode) {
         float bob = (float) Math.sin(t * 3.5f) * s * 0.025f;
         c.save();
         c.translate(0, bob);
 
-        int outfitCol = mode == 1 ? 0xFF1E293B : (mode == 2 ? 0xFF065F46 : (mode == 3 ? 0xFF1D4ED8 : 0xFF4F46E5));
+        int outfitCol = mode == 1 ? 0xFF1E293B
+                : (mode == 2 ? 0xFF065F46
+                : (mode == 3 ? 0xFF1D4ED8
+                : (mode == 4 ? 0xFFEA580C
+                : (mode == 5 ? 0xFFDB2777
+                : (mode == 6 ? 0xFF0F172A
+                : (mode == 7 ? 0xFFF1F5F9 : 0xFF4F46E5))))));
         int skinCol = 0xFFF2C6A0;
         int lineCol = applyA(0xFF090D16, a);
 
@@ -117,6 +135,16 @@ public class CartoonEngine {
             RectF cap = new RectF(-headR * 0.88f, headY - headR * 1.05f, headR * 0.88f, headY - headR * 0.32f);
             c.drawRoundRect(cap, headR * 0.4f, headR * 0.4f, fill);
             c.drawRoundRect(cap, headR * 0.4f, headR * 0.4f, stroke);
+        } else if (mode == 5) {
+            // Girl hair + ponytail
+            fill.setColor(applyA(0xFF18181B, a));
+            c.drawCircle(-headR * 0.95f, headY + headR * 0.1f, headR * 0.35f, fill);
+            c.drawCircle(headR * 0.95f, headY + headR * 0.1f, headR * 0.35f, fill);
+            Path hair = new Path();
+            hair.addArc(new RectF(-headR * 1.02f, headY - headR * 1.08f, headR * 1.02f, headY + headR * 0.25f), 180, 180);
+            hair.close();
+            c.drawPath(hair, fill);
+            c.drawPath(hair, stroke);
         } else {
             // Stylish cartoon hair
             fill.setColor(applyA(0xFF18181B, a));
@@ -125,6 +153,23 @@ public class CartoonEngine {
             hair.close();
             c.drawPath(hair, fill);
             c.drawPath(hair, stroke);
+        }
+
+        // Tie for businessman or stethoscope for doctor
+        if (mode == 6) {
+            fill.setColor(applyA(0xFFEF4444, a));
+            Path tie = new Path();
+            tie.moveTo(-s * 0.04f, s * 0.08f);
+            tie.lineTo(s * 0.04f, s * 0.08f);
+            tie.lineTo(s * 0.05f, s * 0.32f);
+            tie.lineTo(0, s * 0.39f);
+            tie.lineTo(-s * 0.05f, s * 0.32f);
+            tie.close();
+            c.drawPath(tie, fill);
+        } else if (mode == 7) {
+            stroke.setColor(applyA(0xFF0EA5E9, a));
+            c.drawArc(new RectF(-s * 0.14f, s * 0.05f, s * 0.14f, s * 0.28f), 0, 180, false, stroke);
+            stroke.setColor(lineCol);
         }
 
         // Blinking eyes every ~3.2s
@@ -290,6 +335,39 @@ public class CartoonEngine {
         c.drawText("SUBSCRIBE ▶", 0, -(fm.ascent + fm.descent) * 0.5f, fill);
         fill.setTextAlign(Paint.Align.LEFT);
         c.restore();
+    }
+
+    public static void drawOverlay(Canvas c, int w, int h, String overlay, long tMs) {
+        if (overlay == null || overlay.isEmpty() || "none".equals(overlay)) return;
+        float t = tMs / 1000f;
+        if ("rain".equals(overlay)) {
+            stroke.setColor(0x6693C5FD);
+            stroke.setStrokeWidth(2.2f);
+            for (int i = 0; i < 42; i++) {
+                float x = ((i * 173 + t * 180f) % (w + 60)) - 30;
+                float y = ((i * 257 + t * 950f) % (h + 60)) - 30;
+                c.drawLine(x, y, x - 12, y + 32, stroke);
+            }
+        } else if ("snow".equals(overlay)) {
+            fill.setColor(0xBBFFFFFF);
+            for (int i = 0; i < 36; i++) {
+                float x = ((i * 197 + (float) Math.sin(t + i) * 28f) % w + w) % w;
+                float y = ((i * 211 + t * (90f + (i % 3) * 30f)) % h);
+                c.drawCircle(x, y, 3f + (i % 4) * 1.5f, fill);
+            }
+        } else if ("bokeh".equals(overlay)) {
+            for (int i = 0; i < 14; i++) {
+                float x = ((i * 223 + (float) Math.sin(t * 0.6f + i) * 40f) % w + w) % w;
+                float y = ((i * 307 + (float) Math.cos(t * 0.5f + i) * 40f) % h + h) % h;
+                fill.setColor(i % 2 == 0 ? 0x1AF5B731 : 0x1A22D3EE);
+                c.drawCircle(x, y, 22f + (i % 4) * 14f, fill);
+            }
+        } else if ("vignette".equals(overlay)) {
+            fill.setShader(new android.graphics.RadialGradient(w * 0.5f, h * 0.5f, Math.max(w, h) * 0.65f,
+                    new int[]{0x00000000, 0xAA000000}, new float[]{0.55f, 1.0f}, Shader.TileMode.CLAMP));
+            c.drawRect(0, 0, w, h, fill);
+            fill.setShader(null);
+        }
     }
 
     private static int applyA(int color, int a) {

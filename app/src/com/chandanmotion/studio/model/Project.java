@@ -64,6 +64,7 @@ public class Project {
     public long audioTrimEndMs = 0;
     public String hyperHtml = "";
     public String pythonCode = "";
+    public String fxOverlay = "none"; // none, rain, snow, bokeh, vignette
     public String srtText = "";
     public String planJson = "";
     public String rawJson = "";

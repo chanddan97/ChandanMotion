@@ -471,6 +471,46 @@ public class StudioView extends FrameLayout {
 
         tools.addView(bgmCard, bclp);
 
+        // Visual FX Overlays Card (Rain / Snow / Bokeh / Vignette)
+        LinearLayout fxCard = new LinearLayout(ctx);
+        fxCard.setOrientation(LinearLayout.VERTICAL);
+        fxCard.setBackground(Theme.cardBg(ctx, Theme.CARD, Theme.BORDER, 14));
+        Theme.pad(fxCard, ctx, 12, 10, 12, 10);
+        LinearLayout.LayoutParams fclp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        fclp.topMargin = Theme.dp(ctx, 8);
+
+        TextView fxH = new TextView(ctx);
+        fxH.setText("✨ ফ্রেম-বাই-ফ্রেম FX Overlay (" + project.fxOverlay + ")");
+        fxH.setTextColor(Theme.VIOLET);
+        fxH.setTextSize(12);
+        fxH.setTypeface(FontManager.get(ctx, "HindSiliguri-Bold.ttf"));
+        fxCard.addView(fxH);
+
+        HorizontalScrollView fxScroll = new HorizontalScrollView(ctx);
+        fxScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout fxRow = new LinearLayout(ctx);
+        fxRow.setOrientation(LinearLayout.HORIZONTAL);
+        Theme.pad(fxRow, ctx, 0, 6, 0, 0);
+        final String[] fxKeys = {"none", "rain", "snow", "bokeh", "vignette"};
+        final String[] fxLbls = {"বন্ধ", "🌧️ বৃষ্টি (Rain)", "❄️ তুষার (Snow)", "✨ Bokeh", "🎬 Vignette"};
+        for (int i = 0; i < fxKeys.length; i++) {
+            final int idx = i;
+            TextView fb = topChip(ctx, fxLbls[i], fxKeys[i].equals(project.fxOverlay) ? Theme.GOLD : Theme.TEXT_DIM);
+            fb.setOnClickListener(new OnClickListener() {
+                public void onClick(View v) {
+                    project.fxOverlay = fxKeys[idx];
+                    fxH.setText("✨ ফ্রেম-বাই-ফ্রেম FX Overlay (" + fxLbls[idx] + ")");
+                    ProjectStore.save(ctx, project);
+                    filmView.invalidate();
+                }
+            });
+            fxRow.addView(fb);
+        }
+        fxScroll.addView(fxRow);
+        fxCard.addView(fxScroll);
+        tools.addView(fxCard, fclp);
+
         toolsScroll.addView(tools);
         root.addView(toolsScroll, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
         addView(root, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
@@ -540,6 +580,7 @@ public class StudioView extends FrameLayout {
         sceneChipsRow.removeAllViews();
         final Context ctx = getContext();
         for (int i = 0; i < project.cues.size(); i++) {
+            final int sceneIdx = i;
             final Cue c = project.cues.get(i);
             TextView ch = new TextView(ctx);
             ch.setText(String.format(Locale.US, "%d. %s %.1fs", i + 1,
@@ -561,6 +602,12 @@ public class StudioView extends FrameLayout {
                     filmView.setTime(currentMs);
                     scrubber.setTime(currentMs);
                     updateTimeLabel(currentMs, project.endMs());
+                }
+            });
+            ch.setOnLongClickListener(new OnLongClickListener() {
+                public boolean onLongClick(View v) {
+                    openSceneOptionsDialog(sceneIdx);
+                    return true;
                 }
             });
             sceneChipsRow.addView(ch, lp);
@@ -809,6 +856,83 @@ public class StudioView extends FrameLayout {
         }).start();
     }
 
+    private void openSceneOptionsDialog(final int idx) {
+        final Context ctx = getContext();
+        if (idx < 0 || idx >= project.cues.size()) return;
+        final Cue c = project.cues.get(idx);
+        final String[] opts = {
+                "⏱️ সময় +১ সেকেন্ড বাড়ান",
+                "⏱️ সময় -১ সেকেন্ড কমান",
+                "✨ Transition বদলান (" + c.transition + ")",
+                "⬅️ বামে সরান",
+                "➡️ ডানে সরান",
+                "📋 Duplicate সিন",
+                "🗑 সিন ডিলিট"
+        };
+        new AlertDialog.Builder(ctx)
+                .setTitle("🎬 সিন " + (idx + 1) + ": " + c.name)
+                .setItems(opts, new DialogInterface.OnClickListener() {
+                    public void onClick(DialogInterface d, int w) {
+                        if (w == 0) {
+                            c.end += 1000;
+                            repackSceneTimes();
+                        } else if (w == 1) {
+                            if (c.durMs() > 1400) c.end -= 1000;
+                            repackSceneTimes();
+                        } else if (w == 2) {
+                            final String[] trs = {"iris", "zoom", "slide", "shake", "rotate", "blur", "none"};
+                            new AlertDialog.Builder(ctx).setTitle("Transition").setItems(trs, new DialogInterface.OnClickListener() {
+                                public void onClick(DialogInterface dd, int tw) {
+                                    c.transition = trs[tw];
+                                    ProjectStore.save(ctx, project);
+                                    filmView.invalidate();
+                                }
+                            }).show();
+                            return;
+                        } else if (w == 3 && idx > 0) {
+                            java.util.Collections.swap(project.cues, idx, idx - 1);
+                            repackSceneTimes();
+                        } else if (w == 4 && idx < project.cues.size() - 1) {
+                            java.util.Collections.swap(project.cues, idx, idx + 1);
+                            repackSceneTimes();
+                        } else if (w == 5) {
+                            Cue dup = new Cue();
+                            dup.id = c.id + "_copy";
+                            dup.name = c.name + " Copy";
+                            dup.end = c.durMs();
+                            dup.text = c.text;
+                            dup.voiceText = c.voiceText;
+                            dup.transition = c.transition;
+                            dup.sfx = c.sfx;
+                            dup.elements.addAll(c.elements);
+                            SrtParser.distributeWords(dup);
+                            project.cues.add(idx + 1, dup);
+                            repackSceneTimes();
+                        } else if (w == 6 && project.cues.size() > 1) {
+                            project.cues.remove(idx);
+                            repackSceneTimes();
+                        }
+                    }
+                })
+                .show();
+    }
+
+    private void repackSceneTimes() {
+        long cur = 0;
+        for (Cue c : project.cues) {
+            long d = c.durMs();
+            c.start = cur;
+            c.end = cur + d;
+            cur = c.end;
+            SrtParser.distributeWords(c);
+        }
+        ProjectStore.save(getContext(), project);
+        refreshSceneChips();
+        scrubber.setProject(project);
+        filmView.invalidate();
+        updateTimeLabel(currentMs, project.endMs());
+    }
+
     private void openExplainJson() {
         final Context ctx = getContext();
         ScrollView sv = new ScrollView(ctx);
@@ -1029,6 +1153,10 @@ public class StudioView extends FrameLayout {
                 "💻 ২ডি কার্টুন: কোডার (Coder)",
                 "🕌 ২ডি কার্টুন: ইসলামিক (Islamic)",
                 "🎓 ২ডি কার্টুন: টিচার (Teacher)",
+                "👦 ২ডি কার্টুন: ছেলে (Boy)",
+                "👧 ২ডি কার্টুন: মেয়ে (Girl)",
+                "💼 ২ডি কার্টুন: বিজনেসম্যান",
+                "🩺 ২ডি কার্টুন: ডাক্তার (Doctor)",
                 "🚀 স্টিকার: রকেট (Rocket)",
                 "🔥 স্টিকার: ফায়ার (Fire)",
                 "💡 স্টিকার: আইডিয়া বাল্ব",
@@ -1038,6 +1166,7 @@ public class StudioView extends FrameLayout {
         };
         final String[] types = {
                 "cartoon_host", "cartoon_coder", "cartoon_islamic", "cartoon_teacher",
+                "cartoon_boy", "cartoon_girl", "cartoon_businessman", "cartoon_doctor",
                 "sticker_rocket", "sticker_fire", "sticker_lightbulb", "sticker_trophy",
                 "sticker_heart", "sticker_subscribe"
         };

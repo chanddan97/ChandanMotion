@@ -444,8 +444,96 @@ public class PyCartoonEngine {
                 int col = argColor(args, 4, 0xFF22D3EE);
                 fill.setColor(col);
                 c.drawRoundRect(rx - rw * 0.5f, ry - rh * 0.5f, rx + rw * 0.5f, ry + rh * 0.5f, 16, 16, fill);
+            } else if ("draw_chart".equals(f)) {
+                float cx = argF(args, 0, vars, 0.5f) * w;
+                float cy = argF(args, 1, vars, 0.55f) * h;
+                float u = Math.min(1f, t / 1.2f);
+                float ease = 1f - (float) Math.pow(1f - u, 3);
+                float cw = w * 0.65f, ch = h * 0.22f;
+                int[] cols = {0xFF22D3EE, 0xFFA78BFA, 0xFF10B981, 0xFFF5B731};
+                float[] vals = {0.42f, 0.68f, 0.55f, 0.94f};
+                float bw = cw / 5f;
+                for (int i = 0; i < 4; i++) {
+                    float bh = ch * vals[i] * ease;
+                    float bx = cx - cw * 0.42f + i * bw * 1.2f;
+                    fill.setColor(cols[i]);
+                    c.drawRoundRect(bx, cy + ch * 0.5f - bh, bx + bw * 0.85f, cy + ch * 0.5f, 10, 10, fill);
+                }
+            } else if ("draw_counter".equals(f)) {
+                float cx = argF(args, 0, vars, 0.5f) * w;
+                float cy = argF(args, 1, vars, 0.45f) * h;
+                int target = Math.round(argF(args, 2, vars, 100));
+                String suffix = argStr(args, 3, "%");
+                float u = Math.min(1f, t / 1.4f);
+                int val = Math.round(target * (1f - (float) Math.pow(1f - u, 3)));
+                drawTextCenter(c, w, cx, cy, val + suffix, h * 0.085f, 0xFFF5B731);
+            } else if ("draw_classroom".equals(f)) {
+                fill.setColor(0xFF1E293B);
+                c.drawRect(0, 0, w, h * 0.72f, fill);
+                fill.setColor(0xFF065F46);
+                c.drawRoundRect(w * 0.12f, h * 0.16f, w * 0.88f, h * 0.46f, 16, 16, fill);
+                stroke.setColor(0xFF92400E);
+                stroke.setStrokeWidth(8f);
+                c.drawRoundRect(w * 0.12f, h * 0.16f, w * 0.88f, h * 0.46f, 16, 16, stroke);
+                fill.setColor(0xFF334155);
+                c.drawRect(0, h * 0.72f, w, h, fill);
+            } else if ("draw_office".equals(f)) {
+                fill.setColor(0xFF0F172A);
+                c.drawRect(0, 0, w, h, fill);
+                fill.setColor(0xFF1E293B);
+                c.drawRect(w * 0.08f, h * 0.15f, w * 0.92f, h * 0.55f, fill);
+                fill.setColor(0xFF475569);
+                c.drawRect(0, h * 0.72f, w, h, fill);
+            } else if ("draw_city".equals(f)) {
+                fill.setColor(0xFF090D16);
+                c.drawRect(0, 0, w, h, fill);
+                int[] bcols = {0xFF1E293B, 0xFF334155, 0xFF0F172A, 0xFF1E1B4B};
+                for (int i = 0; i < 7; i++) {
+                    float bx = i * (w / 6.5f);
+                    float bh = h * (0.25f + (i % 3) * 0.10f);
+                    fill.setColor(bcols[i % bcols.length]);
+                    c.drawRect(bx, h * 0.75f - bh, bx + w / 6f, h * 0.75f, fill);
+                    fill.setColor(0x88FACC15);
+                    for (int wy = 0; wy < 4; wy++) {
+                        c.drawRect(bx + 14, h * 0.75f - bh + 20 + wy * 36, bx + 32, h * 0.75f - bh + 38 + wy * 36, fill);
+                    }
+                }
+                fill.setColor(0xFF1E293B);
+                c.drawRect(0, h * 0.75f, w, h, fill);
+            } else if ("draw_rain".equals(f)) {
+                CartoonEngine.drawOverlay(c, w, h, "rain", Math.round(t * 1000f));
+            } else if ("draw_snow".equals(f)) {
+                CartoonEngine.drawOverlay(c, w, h, "snow", Math.round(t * 1000f));
             }
         } catch (Throwable ignored) {}
+    }
+
+    /** Auto-generates a full multi-scene 2D Cartoon Python script from SRT cues. */
+    public static String srtToPythonCartoon(List<com.chandanmotion.studio.model.Cue> cues, int w, int h) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("# Auto-generated 2D Cartoon Script from SRT\n");
+        sb.append("TITLE = \"SRT 2D Cartoon\"\n");
+        sb.append(String.format(Locale.US, "SIZE = (%d, %d)\nFPS = 30\n\n", w, h));
+        String[] bgs = {
+                "    draw_sky(\"#0EA5E9\", \"#BAE6FD\")\n    draw_sun(0.8, 0.18, 0.08)\n    draw_clouds(t, 3)\n    draw_ground(\"#16A34A\", 0.72)",
+                "    draw_classroom()",
+                "    draw_city()\n    draw_stars(t)\n    draw_moon(0.82, 0.16, 0.07)",
+                "    draw_office()"
+        };
+        String[] chars = {"cartoon_host", "cartoon_teacher", "cartoon_coder", "cartoon_businessman", "cartoon_boy", "cartoon_girl"};
+        String[] stickers = {"sticker_rocket", "sticker_lightbulb", "sticker_fire", "sticker_trophy", "sticker_heart"};
+        for (int i = 0; i < cues.size(); i++) {
+            com.chandanmotion.studio.model.Cue c = cues.get(i);
+            String txt = (c.text != null && !c.text.isEmpty() ? c.text : c.voiceText).replace("\"", "'");
+            double dur = Math.max(1.2, c.durMs() / 1000.0);
+            sb.append(String.format(Locale.US, "# scene: Scene %d | dur: %.2f | voice: %s\n", i + 1, dur, txt));
+            sb.append("def scene_").append(i + 1).append("(t, dur):\n");
+            sb.append(bgs[i % bgs.length]).append("\n");
+            sb.append("    draw_cartoon(\"").append(chars[i % chars.length]).append("\", 0.44, 0.62, 1.15)\n");
+            sb.append("    draw_sticker(\"").append(stickers[i % stickers.length]).append("\", 0.80, 0.44 - 0.04*sin(t*2), 1.0)\n");
+            sb.append("    draw_speech_bubble(0.50, 0.28, \"").append(txt).append("\")\n\n");
+        }
+        return sb.toString();
     }
 
     private void drawBubble(Canvas c, int w, int h, float bx, float by, String txt) {

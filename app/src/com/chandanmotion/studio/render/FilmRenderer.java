@@ -115,6 +115,7 @@ public class FilmRenderer {
         // If Python 2D Cartoon Frame-by-Frame Script is active, render it directly!
         if (pyProg != null && pyEngine != null) {
             pyEngine.render(canvas, pyProg, tMs);
+            CartoonEngine.drawOverlay(canvas, w, h, p.fxOverlay, tMs);
             Cue cue = cueAt(tMs);
             if (cue != null && p.showSubtitle) {
                 drawSubtitle(canvas, w, h, tpl, cue, tMs);
@@ -183,7 +184,8 @@ public class FilmRenderer {
             }
         }
 
-        // Logo & Watermark
+        // FX Overlays + Logo & Watermark
+        CartoonEngine.drawOverlay(canvas, w, h, p.fxOverlay, tMs);
         drawBranding(canvas, w, h, tpl);
 
         // Safe zone overlay (for editor only)

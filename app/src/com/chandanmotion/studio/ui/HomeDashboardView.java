@@ -24,10 +24,12 @@ public class HomeDashboardView extends FrameLayout {
         void onNewVideo();
         void onOpenScriptMode();
         void onOpenPythonCartoon();
+        void onOpenHyperFrames();
         void onOpenJsonPaste();
         void onOpenSrtVoice();
         void onOpenDemoGuide();
         void onOpenSampleDemo();
+        void onOpenBugConsole();
         void onOpenProject(Project p);
         void onDeleteProject(Project p);
     }
@@ -82,7 +84,7 @@ public class HomeDashboardView extends FrameLayout {
         brandCol.addView(titleRow);
 
         TextView devSub = new TextView(ctx);
-        devSub.setText("Developed by Chandan Das  •  v2.0 Pro");
+        devSub.setText("Developed by Chandan Das  •  v2.2 Pro");
         devSub.setTextColor(Theme.CYAN);
         devSub.setTextSize(11);
         devSub.setTypeface(FontManager.get(ctx, "JetBrainsMono-Regular.ttf"));
@@ -90,8 +92,23 @@ public class HomeDashboardView extends FrameLayout {
 
         header.addView(brandCol, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
+        TextView bugBtn = new TextView(ctx);
+        bugBtn.setText("🐞");
+        bugBtn.setTextColor(Theme.ROSE);
+        bugBtn.setTextSize(13);
+        bugBtn.setBackground(Theme.cardBg(ctx, Theme.CARD_ALT, Theme.BORDER, 18));
+        Theme.pad(bugBtn, ctx, 10, 8, 10, 8);
+        LinearLayout.LayoutParams bglp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        bglp.rightMargin = Theme.dp(ctx, 6);
+        AnimHelper.applySpringTouch(bugBtn);
+        bugBtn.setOnClickListener(new OnClickListener() {
+            public void onClick(View v) { actions.onOpenBugConsole(); }
+        });
+        header.addView(bugBtn, bglp);
+
         TextView demoBtn = new TextView(ctx);
-        demoBtn.setText("▶ গাইড ভিডিও");
+        demoBtn.setText("▶ গাইড");
         demoBtn.setTextColor(Theme.GOLD);
         demoBtn.setTextSize(12);
         demoBtn.setTypeface(FontManager.get(ctx, "HindSiliguri-Bold.ttf"));
@@ -203,18 +220,37 @@ public class HomeDashboardView extends FrameLayout {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         r2lp.topMargin = Theme.dp(ctx, 10);
 
-        row2.addView(makeModeCard(ctx, "🐍 Python 2D কার্টুন", "কোড লিখে ফ্রেম-বাই-ফ্রেম\n২ডি কার্টুন রেন্ডার", Theme.VIOLET, new OnClickListener() {
+        row2.addView(makeModeCard(ctx, "🐍 Python 2D কার্টুন", "কোড + SRT + অডিও\nফ্রেম-বাই-ফ্রেম রেন্ডার", Theme.VIOLET, new OnClickListener() {
             public void onClick(View v) { actions.onOpenPythonCartoon(); }
         }), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        View c4 = makeModeCard(ctx, "✨ Sample প্রজেক্ট", "২ডি কার্টুন ও মোশন\n১ ট্যাপে প্রিভিউ", Theme.EMERALD, new OnClickListener() {
-            public void onClick(View v) { actions.onOpenSampleDemo(); }
+        View c4 = makeModeCard(ctx, "🌐 HyperFrames", "HTML5 + GSAP স্কিল\nWebView MP4 রেন্ডার", Theme.EMERALD, new OnClickListener() {
+            public void onClick(View v) { actions.onOpenHyperFrames(); }
         });
         LinearLayout.LayoutParams c4lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         c4lp.leftMargin = Theme.dp(ctx, 10);
         row2.addView(c4, c4lp);
         AnimHelper.staggerIn(row2, 3);
         root.addView(row2, r2lp);
+
+        LinearLayout row3 = new LinearLayout(ctx);
+        row3.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams r3lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        r3lp.topMargin = Theme.dp(ctx, 10);
+
+        row3.addView(makeModeCard(ctx, "✨ Sample প্রজেক্ট", "২ডি কার্টুন ও মোশন\n১ ট্যাপে প্রিভিউ", Theme.GOLD, new OnClickListener() {
+            public void onClick(View v) { actions.onOpenSampleDemo(); }
+        }), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        View c6 = makeModeCard(ctx, "🎬 গাইড ভিডিও", "শুরু থেকে শেষ\nঅফলাইন টিউটোরিয়াল", Theme.CYAN, new OnClickListener() {
+            public void onClick(View v) { actions.onOpenDemoGuide(); }
+        });
+        LinearLayout.LayoutParams c6lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        c6lp.leftMargin = Theme.dp(ctx, 10);
+        row3.addView(c6, c6lp);
+        AnimHelper.staggerIn(row3, 4);
+        root.addView(row3, r3lp);
 
         // 4. Studio Engine Stats Strip
         LinearLayout stats = new LinearLayout(ctx);

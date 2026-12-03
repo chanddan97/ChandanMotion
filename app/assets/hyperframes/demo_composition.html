@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="themes/bold.css">
+<script src="gsap.min.js"></script>
+<script src="hyperframes-runtime.js"></script>
+<style>
+  @font-face { font-family: 'HindSiliguri'; src: url('../fonts/HindSiliguri-Bold.ttf'); }
+  @font-face { font-family: 'JetBrainsMono'; src: url('../fonts/JetBrainsMono-Regular.ttf'); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg, #0B0D14); color: var(--fg, #F8FAFC);
+    font-family: 'HindSiliguri', sans-serif;
+  }
+  #main { position: relative; width: 100%; height: 100%; overflow: hidden; }
+  .bg-orb {
+    position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.45;
+  }
+  .scene {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; padding: 8%; text-align: center;
+  }
+  .badge {
+    font-family: 'JetBrainsMono', monospace;
+    background: var(--brand, #F5B731); color: #0B0D14;
+    padding: 8px 20px; border-radius: 999px; font-size: 20px; font-weight: bold;
+    margin-bottom: 24px;
+  }
+  h1 { font-size: 56px; line-height: 1.25; margin-bottom: 18px; }
+  p { font-size: 28px; color: #94A3B8; line-height: 1.45; }
+  .card {
+    background: rgba(255,255,255,0.06); border: 2px solid rgba(245,183,49,0.45);
+    border-radius: 22px; padding: 28px 34px; width: 90%; margin-top: 20px;
+  }
+  .footer-brand {
+    position: absolute; bottom: 4%; left: 0; right: 0; text-align: center;
+    font-family: 'JetBrainsMono', monospace; font-size: 18px; color: #22D3EE; opacity: 0.8;
+  }
+</style>
+</head>
+<body>
+  <div id="main" data-composition-id="demo-film" data-start="0" data-duration="10" data-width="720" data-height="1280">
+    <div class="bg-orb" id="orb1" style="width:420px;height:420px;background:#F5B731;top:-80px;left:-80px;"></div>
+    <div class="bg-orb" id="orb2" style="width:380px;height:380px;background:#22D3EE;bottom:-60px;right:-60px;"></div>
+
+    <div class="scene clip" id="sc1" data-start="0" data-duration="3.5">
+      <div class="badge" id="b1">HYPERFRAMES ENGINE</div>
+      <h1 id="h1">ফোনেই প্রো<br><span style="color:#F5B731;">HTML5 + GSAP</span> ভিডিও!</h1>
+      <p id="p1">একই ফ্রেম প্রিভিউ ও 1080p MP4 এক্সপোর্ট</p>
+    </div>
+
+    <div class="scene clip" id="sc2" data-start="3.5" data-duration="3.5">
+      <div class="badge" style="background:#22D3EE;" id="b2">DETERMINISTIC SEEK</div>
+      <h1 id="h2">প্রতিটি ফ্রেম<br>নিখুঁত টাইমলাইনে</h1>
+      <div class="card" id="card2">
+        <p style="color:#F8FAFC;font-size:26px;">window.__timelines['demo-film']<br>GSAP + CSS + বাংলা ফন্ট</p>
+      </div>
+    </div>
+
+    <div class="scene clip" id="sc3" data-start="7.0" data-duration="3.0">
+      <div class="badge" style="background:#10B981;" id="b3">100% OFFLINE FREE</div>
+      <h1 id="h3">ChandanMotion<br>Pro Studio</h1>
+      <p id="p3">Developed by Chandan Das</p>
+    </div>
+
+    <div class="footer-brand">ChandanMotion × HyperFrames Engine</div>
+  </div>
+
+  <script>
+    var tl = gsap.timeline({ paused: true });
+    tl.to("#orb1", { x: 180, y: 120, duration: 10, ease: "none" }, 0);
+    tl.to("#orb2", { x: -160, y: -140, duration: 10, ease: "none" }, 0);
+
+    // Scene 1 (0 - 3.5s)
+    tl.fromTo("#b1", { y: -30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "back.out(1.7)" }, 0.05);
+    tl.fromTo("#h1", { y: 40, opacity: 0, scale: 0.92 }, { y: 0, opacity: 1, scale: 1, duration: 0.6, ease: "power3.out" }, 0.25);
+    tl.fromTo("#p1", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5 }, 0.55);
+
+    // Scene 2 (3.5 - 7.0s)
+    tl.fromTo("#b2", { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: "back.out(2)" }, 3.55);
+    tl.fromTo("#h2", { y: 35, opacity: 0 }, { y: 0, opacity: 1, duration: 0.55 }, 3.75);
+    tl.fromTo("#card2", { y: 50, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "power2.out" }, 4.05);
+
+    // Scene 3 (7.0 - 10.0s)
+    tl.fromTo("#b3", { y: -25, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45 }, 7.05);
+    tl.fromTo("#h3", { scale: 0.85, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6, ease: "back.out(1.6)" }, 7.25);
+    tl.fromTo("#p3", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 7.65);
+
+    window.__timelines["demo-film"] = tl;
+    window.__hfInit();
+    window.__hfSeek(0);
+  </script>
+</body>
+</html>

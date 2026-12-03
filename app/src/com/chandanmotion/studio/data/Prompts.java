@@ -172,6 +172,31 @@ public class Prompts {
                         : storyText.trim());
     }
 
+    public static String buildHyperFramesPrompt(android.content.Context ctx, Project p, String idea) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("তুমি একজন প্রফেশনাল HyperFrames (HTML5 + CSS + GSAP) ভিডিও ডিরেক্টর।\n");
+        sb.append("নিচের ইন-বিল্ট HyperFrames Skill কন্ট্র্যাক্ট মেনে সম্পূর্ণ এক ফাইলের HTML কম্পোজিশন তৈরি করো:\n\n");
+        sb.append("সেটিংস:\n");
+        sb.append("- সাইজ: ").append(p.w).append("x").append(p.h).append(" (").append(p.aspect).append("), 30fps\n");
+        sb.append("- থিম ফাইল: themes/bold.css (অথবা editorial.css / neutral.css)\n");
+        sb.append("- অবশ্যই <head>-এ যুক্ত করো:\n");
+        sb.append("  <link rel=\"stylesheet\" href=\"themes/bold.css\">\n");
+        sb.append("  <script src=\"gsap.min.js\"></script>\n");
+        sb.append("  <script src=\"hyperframes-runtime.js\"></script>\n");
+        sb.append("- বাংলা ফন্টের জন্য @font-face src: url('../fonts/HindSiliguri-Bold.ttf') ব্যবহার করো।\n\n");
+        sb.append("HyperFrames Contract (অবশ্যই মানবে):\n");
+        sb.append("1) রুট div-এ `data-composition-id=\"main\" data-start=\"0\" data-duration=\"12\" data-width=\"").append(p.w).append("\" data-height=\"").append(p.h).append("\"` দাও।\n");
+        sb.append("2) প্রতিটি সিন `<div class=\"scene clip\" data-start=\"...\" data-duration=\"...\">` হিসেবে দাও।\n");
+        sb.append("3) `var tl = gsap.timeline({ paused: true });` তৈরি করে সবার শেষে `window.__timelines[\"main\"] = tl; window.__hfInit(); window.__hfSeek(0);` লেখো।\n");
+        sb.append("4) কখনো `Date.now()`, `Math.random()`, `repeat: -1` ব্যবহার করবে না।\n");
+        sb.append("5) শুধু সম্পূর্ণ বৈধ HTML কোড দাও।\n\n");
+        sb.append("বিষয় / গল্প:\n");
+        sb.append(idea == null || idea.trim().isEmpty()
+                ? "বাংলায় একটি আকর্ষণীয় টেক/মোটিভেশনাল প্রোমো ভিডিও বানাও।"
+                : idea.trim());
+        return sb.toString();
+    }
+
     public static String buildSrtPrompt(String srt) {
         return "তুমি একজন প্রফেশনাল মোশন-গ্রাফিক্স ক্যাপশন ডিরেক্টর। নিচের SRT থেকে ChandanMotion অ্যাপের জন্য একটি Motion JSON বানাও।\n\n"
                 + "নিয়ম:\n"

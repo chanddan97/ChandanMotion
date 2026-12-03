@@ -243,7 +243,7 @@ public class VideoExporter {
         return started;
     }
 
-    private static void fillImage(android.media.Image img, int[] px, int w, int h) {
+    public static void fillImage(android.media.Image img, int[] px, int w, int h) {
         android.media.Image.Plane[] planes = img.getPlanes();
         ByteBuffer yb = planes[0].getBuffer();
         int yRow = planes[0].getRowStride();
@@ -286,7 +286,7 @@ public class VideoExporter {
         }
     }
 
-    private static void fillBuffer(ByteBuffer buf, int[] px, int w, int h, int colorFmt) {
+    public static void fillBuffer(ByteBuffer buf, int[] px, int w, int h, int colorFmt) {
         int frame = w * h;
         for (int i = 0; i < frame; i++) {
             int c = px[i];
@@ -382,7 +382,7 @@ public class VideoExporter {
         return new int[]{sr, ch};
     }
 
-    private static void encodeAudio(Context ctx, Project project, File src, boolean hasBgm,
+    public static void encodeAudio(Context ctx, Project project, File src, boolean hasBgm,
                                     File out, long durationMs, Progress cb) throws Exception {
         int sampleRate = 44100;
         int channels = 2;
@@ -536,7 +536,7 @@ public class VideoExporter {
         public void set(int i, short v) { if (i >= 0 && i < size) data[i] = v; }
     }
 
-    private static void remux(File vf, File af, File out) throws Exception {
+    public static void remux(File vf, File af, File out) throws Exception {
         MediaExtractor ve = new MediaExtractor();
         ve.setDataSource(vf.getAbsolutePath());
         MediaExtractor ae = new MediaExtractor();
@@ -592,7 +592,7 @@ public class VideoExporter {
         ae.release();
     }
 
-    private static void copyFile(File a, File b) throws Exception {
+    public static void copyFile(File a, File b) throws Exception {
         InputStream in = new FileInputStream(a);
         OutputStream out = new FileOutputStream(b);
         byte[] buf = new byte[1 << 16];
@@ -602,7 +602,7 @@ public class VideoExporter {
         out.close();
     }
 
-    private static Uri saveToGallery(Context ctx, File file, String name) throws Exception {
+    public static Uri saveToGallery(Context ctx, File file, String name) throws Exception {
         if (Build.VERSION.SDK_INT >= 29) {
             ContentResolver cr = ctx.getContentResolver();
             ContentValues v = new ContentValues();

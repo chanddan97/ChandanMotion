@@ -27,6 +27,7 @@ import com.chandanmotion.studio.model.Project;
 import com.chandanmotion.studio.render.FontManager;
 import com.chandanmotion.studio.ui.DemoGuideDialog;
 import com.chandanmotion.studio.ui.HomeDashboardView;
+import com.chandanmotion.studio.ui.HyperFramesStudioView;
 import com.chandanmotion.studio.ui.PythonCartoonStudioView;
 import com.chandanmotion.studio.ui.SplashView;
 import com.chandanmotion.studio.ui.StudioView;
@@ -51,6 +52,7 @@ public class MainActivity extends Activity {
     private WizardView wizardView;
     private StudioView studioView;
     private PythonCartoonStudioView pyStudioView;
+    private HyperFramesStudioView hfStudioView;
     private Project activeProject;
 
     @Override
@@ -91,7 +93,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        // Auto-detect Claude Plan / Full JSON / Python Cartoon Script when returning to ChandanMotion
+        // Auto-detect Claude Plan / Full JSON / Python Cartoon / HyperFrames HTML when returning to ChandanMotion
         String clip = readClipboard();
         if (wizardView != null && wizardView.getParent() != null) {
             if (clip != null && clip.contains("\"scenes\"")) {
@@ -101,12 +103,17 @@ public class MainActivity extends Activity {
             if (clip != null && (clip.contains("def scene_") || clip.contains("draw_cartoon") || clip.contains("draw_sky"))) {
                 pyStudioView.onClipboardDetected(clip);
             }
+        } else if (hfStudioView != null && hfStudioView.getParent() != null) {
+            if (clip != null && (clip.contains("data-composition-id") || clip.contains("window.__timelines"))) {
+                hfStudioView.onClipboardDetected(clip);
+            }
         }
     }
 
     private void setScreen(View v) {
         if (studioView != null && studioView != v) studioView.stopPlayback();
         if (pyStudioView != null && pyStudioView != v) pyStudioView.stop();
+        if (hfStudioView != null && hfStudioView != v) hfStudioView.stop();
         root.removeAllViews();
         root.addView(v, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
@@ -125,6 +132,13 @@ public class MainActivity extends Activity {
             public void onOpenPythonCartoon() {
                 Project p = ProjectStore.createNew(MainActivity.this);
                 showPythonCartoonStudio(p);
+            }
+            public void onOpenHyperFrames() {
+                Project p = ProjectStore.createNew(MainActivity.this);
+                showHyperFramesStudio(p);
+            }
+            public void onOpenBugConsole() {
+                openBugConsoleDialog();
             }
             public void onOpenJsonPaste() {
                 openDirectJsonDialog();
@@ -167,6 +181,8 @@ public class MainActivity extends Activity {
         this.activeProject = p;
         pyStudioView = new PythonCartoonStudioView(this, p, new PythonCartoonStudioView.Actions() {
             public void onBack() { showHome(); }
+            public void onPickAudio() { pickFile(REQ_VOICE, "audio/*"); }
+            public void onPickSrt() { pickFile(REQ_SRT, "*/*"); }
             public void onCopyAndOpenClaude(String prompt, String toast) {
                 copyText(prompt);
                 Toast.makeText(MainActivity.this, toast, Toast.LENGTH_LONG).show();
@@ -177,6 +193,52 @@ public class MainActivity extends Activity {
             }
         });
         setScreen(pyStudioView);
+    }
+
+    private void showHyperFramesStudio(Project p) {
+        this.activeProject = p;
+        hfStudioView = new HyperFramesStudioView(this, p, new HyperFramesStudioView.Actions() {
+            public void onBack() { showHome(); }
+            public void onCopyAndOpenClaude(String prompt, String toast) {
+                copyText(prompt);
+                Toast.makeText(MainActivity.this, toast, Toast.LENGTH_LONG).show();
+                openClaude();
+            }
+        });
+        setScreen(hfStudioView);
+    }
+
+    private void openBugConsoleDialog() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("ChandanMotion v2.2 Pro Diagnostics\n");
+        sb.append("Device SDK: ").append(Build.VERSION.SDK_INT).append("\n\n");
+        java.io.File cf = new java.io.File(getFilesDir(), "crash.txt");
+        if (cf.exists()) {
+            sb.append("--- সর্বশেষ Crash Log ---\n");
+            sb.append(readUriText(Uri.fromFile(cf)));
+        } else {
+            sb.append("✓ কোনো Crash লগ নেই — অ্যাপ একদম সুস্থভাবে চলছে!\n");
+        }
+        final String report = sb.toString();
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        android.widget.TextView tv = new android.widget.TextView(this);
+        tv.setText(report);
+        tv.setTextColor(Theme.TEXT);
+        tv.setTextSize(11);
+        tv.setTypeface(FontManager.get(this, "JetBrainsMono-Regular.ttf"));
+        Theme.pad(tv, this, 14, 12, 14, 12);
+        sv.addView(tv);
+        new AlertDialog.Builder(this)
+                .setTitle("🐞 Bug / Crash Console")
+                .setView(sv)
+                .setPositiveButton("Copy Log", new DialogInterface.OnClickListener() {
+                    public void onClick(DialogInterface d, int w) {
+                        copyText(report);
+                        Toast.makeText(MainActivity.this, "লগ কপি হয়েছে", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("বন্ধ", null)
+                .show();
     }
 
     private void showWizard(Project p, boolean scriptMode) {
@@ -346,12 +408,19 @@ public class MainActivity extends Activity {
             if (wizardView != null) wizardView.refreshMediaGrid();
         } else if (req == REQ_VOICE && data.getData() != null) {
             String path = ProjectStore.importFile(this, activeProject, data.getData(), "voice_audio");
-            if (!path.isEmpty() && studioView != null) studioView.onVoicePicked(path);
+            if (!path.isEmpty()) {
+                if (pyStudioView != null && pyStudioView.getParent() != null) pyStudioView.onAudioPicked(path);
+                else if (studioView != null) studioView.onVoicePicked(path);
+            }
         } else if (req == REQ_LOGO && data.getData() != null) {
             String path = ProjectStore.importFile(this, activeProject, data.getData(), "logo.png");
             if (!path.isEmpty() && studioView != null) studioView.onLogoPicked(path);
         } else if (req == REQ_SRT && data.getData() != null) {
             String srt = readUriText(data.getData());
+            if (pyStudioView != null && pyStudioView.getParent() != null) {
+                pyStudioView.onSrtLoaded(srt);
+                return;
+            }
             List<Cue> parsed = SrtParser.parse(srt);
             if (parsed.isEmpty()) {
                 Toast.makeText(this, "SRT ফাইলে কোনো সাবটাইটেল পাওয়া যায়নি", Toast.LENGTH_SHORT).show();
@@ -401,6 +470,9 @@ public class MainActivity extends Activity {
             showHome();
         } else if (pyStudioView != null && pyStudioView.getParent() != null) {
             pyStudioView.stop();
+            showHome();
+        } else if (hfStudioView != null && hfStudioView.getParent() != null) {
+            hfStudioView.stop();
             showHome();
         } else if (wizardView != null && wizardView.getParent() != null) {
             showHome();
