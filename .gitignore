@@ -1,0 +1,8 @@
+build/gen/
+build/obj/
+build/dex/
+build/*.apk
+build/*.zip
+build/*.txt
+build/*.keystore
+.DS_Store
