@@ -117,6 +117,21 @@ public class Prompts {
         return sb.toString();
     }
 
+    public static String buildScriptPrompt(Project p, String scriptText) {
+        return "তুমি একজন প্রফেশনাল বাংলা মোশন-গ্রাফিক্স ডিরেক্টর (ChandanMotion Studio)।\n"
+                + "নিচের স্ক্রিপ্ট/গল্প থেকে সরাসরি পূর্ণাঙ্গ Motion JSON তৈরি করো (এক ধাপেই সিনসহ)।\n\n"
+                + "সেটিংস:\n"
+                + "- সাইজ: " + p.aspect + " (" + p.w + "x" + p.h + ")\n"
+                + "- Look/থিম: " + p.templateId + "\n"
+                + "- ভাষা: " + p.language + "\n"
+                + "- সাবটাইটেল: " + p.subStyle + "\n\n"
+                + "নিয়ম:\n"
+                + "1) স্ক্রিপ্টকে সুন্দর ছোট ছোট দৃশ্যে (scenes) ভাগ করো (প্রতি সিন ২.৫–৪.৫ সেকেন্ড)।\n"
+                + "2) প্রতি সিনে voiceText (ভয়েস লাইন), enter (iris/zoom/slide/blur), sfx (whoosh/pop/sparkle/boom), এবং el[] (text, pillgrow, circle, star, codeblock ইত্যাদি) দাও।\n"
+                + "3) শুধু বৈধ JSON দাও, কোনো বাড়তি ব্যাখ্যা নয়।\n\n"
+                + "স্ক্রিপ্ট:\n" + (scriptText == null ? "" : scriptText.trim());
+    }
+
     public static String buildSrtPrompt(String srt) {
         return "তুমি একজন প্রফেশনাল মোশন-গ্রাফিক্স ক্যাপশন ডিরেক্টর। নিচের SRT থেকে ChandanMotion অ্যাপের জন্য একটি Motion JSON বানাও।\n\n"
                 + "নিয়ম:\n"

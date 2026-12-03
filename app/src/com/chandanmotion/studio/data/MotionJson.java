@@ -337,6 +337,81 @@ public class MotionJson {
         }
     }
 
+    /** Returns a human-readable Bangla breakdown of what each scene and JSON element does. */
+    public static String explainJson(Project p) {
+        if (p == null || p.cues.isEmpty()) return "এখনো কোনো সিন তৈরি হয়নি।";
+        StringBuilder sb = new StringBuilder();
+        sb.append("📌 প্রজেক্ট: ").append(p.name).append(" (").append(p.aspect)
+          .append(", ").append(p.cues.size()).append("টি সিন, মোট ")
+          .append(String.format(Locale.US, "%.1f", p.endMs() / 1000.0)).append(" সেকেন্ড)\n");
+        sb.append("🎨 থিম: ").append(p.templateId).append(" • ফন্ট: ").append(p.fontName).append("\n\n");
+
+        for (int i = 0; i < p.cues.size(); i++) {
+            Cue c = p.cues.get(i);
+            sb.append(String.format(Locale.US, "🎬 সিন %d (%s • %.1fs–%.1fs):\n",
+                    i + 1, (c.name == null || c.name.isEmpty() ? "Scene" : c.name),
+                    c.start / 1000.0, c.end / 1000.0));
+            sb.append("   • এন্ট্রি/সাউন্ড: ").append(c.transition).append(" / ").append(c.sfx).append("\n");
+            if (!c.elements.isEmpty()) {
+                sb.append("   • স্ক্রিন উপাদান: ");
+                for (int j = 0; j < c.elements.size(); j++) {
+                    Element el = c.elements.get(j);
+                    if (j > 0) sb.append(", ");
+                    sb.append(el.type);
+                    if (!el.src.isEmpty()) sb.append("(").append(el.src).append(")");
+                    else if (!el.text.isEmpty()) {
+                        String shortT = el.text.length() > 20 ? el.text.substring(0, 20) + "…" : el.text;
+                        sb.append("(\"").append(shortT).append("\")");
+                    }
+                }
+                sb.append("\n");
+            }
+            String v = (c.voiceText != null && !c.voiceText.isEmpty()) ? c.voiceText : c.text;
+            if (v != null && !v.isEmpty()) {
+                sb.append("   • ভয়েস/কথা: \"").append(v).append("\"\n");
+            }
+            sb.append("\n");
+        }
+        return sb.toString().trim();
+    }
+
+    /** Sample 4-scene Bangla Motion Graphics JSON so users can test Multi-Scene Preview immediately. */
+    public static final String SAMPLE_DEMO_JSON = ""
+            + "{\n"
+            + "  \"bm\": \"free\",\n"
+            + "  \"title\": \"ChandanMotion Demo\",\n"
+            + "  \"size\": \"9:16\",\n"
+            + "  \"look\": \"spark-dark\",\n"
+            + "  \"fps\": 30,\n"
+            + "  \"scenes\": [\n"
+            + "    {\"id\":\"s1\",\"name\":\"Hook\",\"dur\":3.2,\"enter\":\"iris\",\"sfx\":\"whoosh\",\"cam\":{\"zoom\":[1.0,1.08]},\n"
+            + "     \"voiceText\":\"সহজেই বানান প্রো বাংলা মোশন ভিডিও\",\n"
+            + "     \"el\":[\n"
+            + "       {\"id\":\"c1\",\"type\":\"circle\",\"x\":0.5,\"y\":0.42,\"w\":0.55,\"h\":0.32,\"color\":\"#22F5B731\"},\n"
+            + "       {\"id\":\"t1\",\"type\":\"text\",\"text\":\"প্রো বাংলা মোশন\\nএখন আপনার ফোনেই!\",\"x\":0.5,\"y\":0.40,\"size\":0.062,\"color\":\"#FFFFFF\",\"keys\":[{\"t\":0,\"alpha\":0,\"y\":0.48},{\"t\":0.45,\"alpha\":1,\"y\":0.40}]},\n"
+            + "       {\"id\":\"p1\",\"type\":\"pillgrow\",\"text\":\"ChandanMotion Studio\",\"x\":0.5,\"y\":0.56,\"w\":0.62,\"size\":0.028,\"bg\":\"#F5B731\",\"color\":\"#080B12\"}\n"
+            + "     ]},\n"
+            + "    {\"id\":\"s2\",\"name\":\"Code Engine\",\"dur\":3.5,\"enter\":\"zoom\",\"sfx\":\"pop\",\n"
+            + "     \"voiceText\":\"Claude থেকে JSON নিয়ে অটো সিন তৈরি করুন\",\n"
+            + "     \"el\":[\n"
+            + "       {\"id\":\"cb1\",\"type\":\"codeblock\",\"text\":\"{\\n  \\\"scene\\\": \\\"Hook\\\",\\n  \\\"motion\\\": true,\\n  \\\"fps\\\": 30\\n}\",\"x\":0.5,\"y\":0.42,\"w\":0.78,\"h\":0.24,\"keys\":[{\"t\":0,\"scale\":0.85,\"alpha\":0},{\"t\":0.4,\"scale\":1.0,\"alpha\":1}]},\n"
+            + "       {\"id\":\"t2\",\"type\":\"text\",\"text\":\"JSON থেকেই লাইভ অ্যানিমেশন\",\"x\":0.5,\"y\":0.63,\"size\":0.046,\"color\":\"#22D3EE\"}\n"
+            + "     ]},\n"
+            + "    {\"id\":\"s3\",\"name\":\"Voice Sync\",\"dur\":3.5,\"enter\":\"slide\",\"sfx\":\"sparkle\",\n"
+            + "     \"voiceText\":\"নিজের ভয়েস বা Cartesia অডিও সাথে সাথেই মিলবে\",\n"
+            + "     \"el\":[\n"
+            + "       {\"id\":\"st1\",\"type\":\"star\",\"x\":0.5,\"y\":0.32,\"w\":0.20,\"h\":0.14,\"color\":\"#F5B731\",\"keys\":[{\"t\":0,\"rot\":0},{\"t\":3.0,\"rot\":90}]},\n"
+            + "       {\"id\":\"t3\",\"type\":\"text\",\"text\":\"ভয়েস অটো সিঙ্ক\\n+ বাংলা সাবটাইটেল\",\"x\":0.5,\"y\":0.50,\"size\":0.056,\"color\":\"#FFFFFF\"}\n"
+            + "     ]},\n"
+            + "    {\"id\":\"s4\",\"name\":\"Export\",\"dur\":3.0,\"enter\":\"blur\",\"sfx\":\"boom\",\n"
+            + "     \"voiceText\":\"১০০% অফলাইন 1080p MP4 এক্সপোর্ট\",\n"
+            + "     \"el\":[\n"
+            + "       {\"id\":\"t4\",\"type\":\"text\",\"text\":\"Developed by\\nChandan Das\",\"x\":0.5,\"y\":0.44,\"size\":0.058,\"color\":\"#F5B731\"},\n"
+            + "       {\"id\":\"p2\",\"type\":\"pillgrow\",\"text\":\"Export 1080p MP4\",\"x\":0.5,\"y\":0.58,\"w\":0.58,\"size\":0.028,\"bg\":\"#10B981\",\"color\":\"#080B12\"}\n"
+            + "     ]}\n"
+            + "  ]\n"
+            + "}";
+
     private static double round3(double v) {
         return Math.round(v * 1000.0) / 1000.0;
     }

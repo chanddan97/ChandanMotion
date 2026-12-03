@@ -109,7 +109,11 @@ public class MainActivity extends Activity {
         homeView = new HomeDashboardView(this, new HomeDashboardView.Actions() {
             public void onNewVideo() {
                 Project p = ProjectStore.createNew(MainActivity.this);
-                showWizard(p);
+                showWizard(p, false);
+            }
+            public void onOpenScriptMode() {
+                Project p = ProjectStore.createNew(MainActivity.this);
+                showWizard(p, true);
             }
             public void onOpenJsonPaste() {
                 openDirectJsonDialog();
@@ -121,6 +125,12 @@ public class MainActivity extends Activity {
             }
             public void onOpenDemoGuide() {
                 DemoGuideDialog.show(MainActivity.this);
+            }
+            public void onOpenSampleDemo() {
+                Project p = ProjectStore.createNew(MainActivity.this);
+                MotionJson.applyToProject(p, MotionJson.SAMPLE_DEMO_JSON);
+                ProjectStore.save(MainActivity.this, p);
+                showStudio(p);
             }
             public void onOpenProject(Project p) {
                 showStudio(p);
@@ -142,7 +152,7 @@ public class MainActivity extends Activity {
         setScreen(homeView);
     }
 
-    private void showWizard(Project p) {
+    private void showWizard(Project p, boolean scriptMode) {
         this.activeProject = p;
         wizardView = new WizardView(this, p, new WizardView.Actions() {
             public void onBack() {
@@ -167,6 +177,7 @@ public class MainActivity extends Activity {
                 showStudio(ready);
             }
         });
+        wizardView.setScriptMode(scriptMode);
         setScreen(wizardView);
     }
 
@@ -232,6 +243,19 @@ public class MainActivity extends Activity {
                         } else {
                             ProjectStore.save(MainActivity.this, p);
                             showStudio(p);
+                        }
+                    }
+                })
+                .setNeutralButton("📋 Paste", new DialogInterface.OnClickListener() {
+                    public void onClick(DialogInterface d, int w) {
+                        String c = readClipboard();
+                        if (c == null || c.trim().isEmpty()) {
+                            Toast.makeText(MainActivity.this, "ক্লিপবোর্ড খালি", Toast.LENGTH_SHORT).show();
+                        } else {
+                            Project p = ProjectStore.createNew(MainActivity.this);
+                            String err = MotionJson.applyToProject(p, c);
+                            if (err != null) Toast.makeText(MainActivity.this, err, Toast.LENGTH_LONG).show();
+                            else { ProjectStore.save(MainActivity.this, p); showStudio(p); }
                         }
                     }
                 })

@@ -22,9 +22,11 @@ public class HomeDashboardView extends FrameLayout {
 
     public interface Actions {
         void onNewVideo();
+        void onOpenScriptMode();
         void onOpenJsonPaste();
         void onOpenSrtVoice();
         void onOpenDemoGuide();
+        void onOpenSampleDemo();
         void onOpenProject(Project p);
         void onDeleteProject(Project p);
     }
@@ -181,8 +183,8 @@ public class HomeDashboardView extends FrameLayout {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         r1lp.topMargin = Theme.dp(ctx, 12);
 
-        row1.addView(makeModeCard(ctx, "🖼️ ছবি + Claude", "নিজের ছবি দিয়ে\nপ্রোমো ও রিলস", Theme.GOLD, new OnClickListener() {
-            public void onClick(View v) { actions.onNewVideo(); }
+        row1.addView(makeModeCard(ctx, "📜 Script → ভিডিও", "লেখা থেকে Claude\nJSON ও মাল্টি সিন", Theme.GOLD, new OnClickListener() {
+            public void onClick(View v) { actions.onOpenScriptMode(); }
         }), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         View c2 = makeModeCard(ctx, "🎙️ Voice / SRT", "অডিও বা SRT থেকে\nক্যাপশন মোশন", Theme.CYAN, new OnClickListener() {
@@ -200,12 +202,12 @@ public class HomeDashboardView extends FrameLayout {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         r2lp.topMargin = Theme.dp(ctx, 10);
 
-        row2.addView(makeModeCard(ctx, "🎬 Demo ভিডিও", "শুরু থেকে শেষ\nব্যবহারের গাইড", Theme.VIOLET, new OnClickListener() {
-            public void onClick(View v) { actions.onOpenDemoGuide(); }
+        row2.addView(makeModeCard(ctx, "✨ Sample প্রজেক্ট", "৪-সিন মোশন প্রিভিউ\n১ ট্যাপে দেখুন", Theme.VIOLET, new OnClickListener() {
+            public void onClick(View v) { actions.onOpenSampleDemo(); }
         }), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        View c4 = makeModeCard(ctx, "💻 Code Studio", "সরাসরি JSON ও\nকীফ্রেম এডিটর", Theme.EMERALD, new OnClickListener() {
-            public void onClick(View v) { actions.onOpenJsonPaste(); }
+        View c4 = makeModeCard(ctx, "🎬 Demo ভিডিও", "শুরু থেকে শেষ\nব্যবহারের গাইড", Theme.EMERALD, new OnClickListener() {
+            public void onClick(View v) { actions.onOpenDemoGuide(); }
         });
         LinearLayout.LayoutParams c4lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         c4lp.leftMargin = Theme.dp(ctx, 10);

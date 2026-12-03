@@ -148,6 +148,12 @@ public class StudioView extends FrameLayout {
         });
         top.addView(codeBtn);
 
+        TextView multiBtn = topChip(ctx, "🎬 সব সিন", Theme.VIOLET);
+        multiBtn.setOnClickListener(new OnClickListener() {
+            public void onClick(View v) { openMultiScenePreview(); }
+        });
+        top.addView(multiBtn);
+
         TextView saveBtn = topChip(ctx, "Save", Theme.EMERALD);
         saveBtn.setOnClickListener(new OnClickListener() {
             public void onClick(View v) {
@@ -366,6 +372,18 @@ public class StudioView extends FrameLayout {
             public void onClick(View v) { actions.onPickLogo(); }
         });
         tglRow.addView(logoChip);
+
+        TextView explainChip = topChip(ctx, "🔍 JSON বুঝুন", Theme.GOLD);
+        explainChip.setOnClickListener(new OnClickListener() {
+            public void onClick(View v) { openExplainJson(); }
+        });
+        tglRow.addView(explainChip);
+
+        TextView fullChip = topChip(ctx, "⛶ ফুলস্ক্রিন প্রিভিউ", Theme.EMERALD);
+        fullChip.setOnClickListener(new OnClickListener() {
+            public void onClick(View v) { openFullscreenPreview(); }
+        });
+        tglRow.addView(fullChip);
 
         tglScroll.addView(tglRow);
         tools.addView(tglScroll);
@@ -684,6 +702,205 @@ public class StudioView extends FrameLayout {
                 });
             }
         }).start();
+    }
+
+    private void openExplainJson() {
+        final Context ctx = getContext();
+        ScrollView sv = new ScrollView(ctx);
+        TextView tv = new TextView(ctx);
+        tv.setText(MotionJson.explainJson(project));
+        tv.setTextColor(Theme.TEXT);
+        tv.setTextSize(13);
+        tv.setTypeface(FontManager.get(ctx, "HindSiliguri-Regular.ttf"));
+        Theme.pad(tv, ctx, 16, 12, 16, 12);
+        sv.addView(tv);
+        new AlertDialog.Builder(ctx)
+                .setTitle("🔍 JSON কী কাজ করছে")
+                .setView(sv)
+                .setPositiveButton("বুঝেছি", null)
+                .show();
+    }
+
+    private void openMultiScenePreview() {
+        final Context ctx = getContext();
+        stopPlayback();
+        final android.app.Dialog dlg = new android.app.Dialog(ctx, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+
+        LinearLayout root = new LinearLayout(ctx);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(Theme.BG);
+        Theme.pad(root, ctx, 12, 14, 12, 14);
+
+        LinearLayout top = new LinearLayout(ctx);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView hd = new TextView(ctx);
+        hd.setText("🎬 Multi-Scene প্রিভিউ (" + project.cues.size() + "টি সিন)");
+        hd.setTextColor(Theme.GOLD);
+        hd.setTextSize(16);
+        hd.setTypeface(FontManager.get(ctx, "HindSiliguri-Bold.ttf"));
+        top.addView(hd, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView cls = topChip(ctx, "✕ বন্ধ", Theme.ROSE);
+        cls.setOnClickListener(new OnClickListener() {
+            public void onClick(View v) { dlg.dismiss(); }
+        });
+        top.addView(cls);
+        root.addView(top);
+
+        ScrollView sv = new ScrollView(ctx);
+        LinearLayout list = new LinearLayout(ctx);
+        list.setOrientation(LinearLayout.VERTICAL);
+        Theme.pad(list, ctx, 0, 10, 0, 12);
+
+        com.chandanmotion.studio.render.FilmRenderer thumbRen = new com.chandanmotion.studio.render.FilmRenderer(ctx, project);
+        int tw = project.w >= project.h ? 320 : 180;
+        int th = project.w >= project.h ? 180 : 320;
+
+        for (int i = 0; i < project.cues.size(); i++) {
+            final Cue c = project.cues.get(i);
+            LinearLayout card = new LinearLayout(ctx);
+            card.setOrientation(LinearLayout.HORIZONTAL);
+            card.setGravity(Gravity.CENTER_VERTICAL);
+            card.setBackground(Theme.cardBg(ctx, Theme.CARD, Theme.BORDER, 12));
+            Theme.pad(card, ctx, 10, 10, 10, 10);
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            clp.bottomMargin = Theme.dp(ctx, 10);
+
+            Bitmap bmp = Bitmap.createBitmap(tw, th, Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas cv = new android.graphics.Canvas(bmp);
+            thumbRen.draw(cv, c.start + c.durMs() / 2);
+
+            android.widget.ImageView iv = new android.widget.ImageView(ctx);
+            iv.setImageBitmap(bmp);
+            iv.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+            card.addView(iv, new LinearLayout.LayoutParams(Theme.dp(ctx, 84), Theme.dp(ctx, 110)));
+
+            LinearLayout info = new LinearLayout(ctx);
+            info.setOrientation(LinearLayout.VERTICAL);
+            Theme.pad(info, ctx, 12, 0, 0, 0);
+
+            TextView t1 = new TextView(ctx);
+            t1.setText(String.format(Locale.US, "সিন %d: %s (%.1fs)", i + 1,
+                    (c.name == null || c.name.isEmpty() ? "Scene" : c.name), c.durMs() / 1000.0));
+            t1.setTextColor(Theme.GOLD);
+            t1.setTextSize(14);
+            t1.setTypeface(FontManager.get(ctx, "HindSiliguri-Bold.ttf"));
+            info.addView(t1);
+
+            TextView t2 = new TextView(ctx);
+            t2.setText("এন্ট্রি: " + c.transition + "  •  সাউন্ড: " + c.sfx + "  •  উপাদান: " + c.elements.size());
+            t2.setTextColor(Theme.CYAN);
+            t2.setTextSize(11);
+            info.addView(t2);
+
+            String vt = (c.voiceText != null && !c.voiceText.isEmpty()) ? c.voiceText : c.text;
+            if (vt != null && !vt.isEmpty()) {
+                TextView t3 = new TextView(ctx);
+                t3.setText("🎙️ " + vt);
+                t3.setTextColor(Theme.TEXT);
+                t3.setTextSize(12);
+                Theme.pad(t3, ctx, 0, 4, 0, 0);
+                info.addView(t3);
+            }
+
+            card.addView(info, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            AnimHelper.applySpringTouch(card);
+            card.setOnClickListener(new OnClickListener() {
+                public void onClick(View v) {
+                    dlg.dismiss();
+                    currentMs = c.start + 50;
+                    playBaseTimeMs = currentMs;
+                    playStartWallMs = SystemClock.uptimeMillis();
+                    filmView.setTime(currentMs);
+                    scrubber.setTime(currentMs);
+                    updateTimeLabel(currentMs, project.endMs());
+                    togglePlay();
+                }
+            });
+            list.addView(card, clp);
+        }
+        thumbRen.clearCache();
+        sv.addView(list);
+        root.addView(sv, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
+
+        TextView playAllBtn = actionBtn(ctx, "▶ পুরো ভিডিও একসাথে দেখুন (Fullscreen)", Theme.GOLD, Theme.TEXT_DARK);
+        playAllBtn.setOnClickListener(new OnClickListener() {
+            public void onClick(View v) {
+                dlg.dismiss();
+                openFullscreenPreview();
+            }
+        });
+        root.addView(playAllBtn);
+
+        dlg.setContentView(root);
+        dlg.show();
+    }
+
+    private void openFullscreenPreview() {
+        final Context ctx = getContext();
+        stopPlayback();
+        final android.app.Dialog dlg = new android.app.Dialog(ctx, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+
+        LinearLayout root = new LinearLayout(ctx);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(0xFF04060A);
+
+        final FilmView fv = new FilmView(ctx);
+        fv.setProject(project);
+        root.addView(fv, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
+
+        LinearLayout bar = new LinearLayout(ctx);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setBackgroundColor(Theme.SURFACE);
+        Theme.pad(bar, ctx, 12, 10, 12, 10);
+
+        final TextView pBtn = actionBtn(ctx, "❚❚ থামান", Theme.GOLD, Theme.TEXT_DARK);
+        bar.addView(pBtn);
+        TextView closeBtn = topChip(ctx, "✕ বন্ধ", Theme.ROSE);
+        bar.addView(closeBtn);
+        root.addView(bar);
+
+        final long[] fsMs = {0};
+        final boolean[] fsPlay = {true};
+        final long[] fsStart = {SystemClock.uptimeMillis()};
+        final Runnable fsLoop = new Runnable() {
+            public void run() {
+                if (!fsPlay[0]) return;
+                long dur = Math.max(1500, project.endMs());
+                fsMs[0] = (SystemClock.uptimeMillis() - fsStart[0]) % dur;
+                fv.setTime(fsMs[0]);
+                handler.postDelayed(this, 33);
+            }
+        };
+
+        pBtn.setOnClickListener(new OnClickListener() {
+            public void onClick(View v) {
+                fsPlay[0] = !fsPlay[0];
+                pBtn.setText(fsPlay[0] ? "❚❚ থামান" : "▶ চালান");
+                if (fsPlay[0]) {
+                    fsStart[0] = SystemClock.uptimeMillis() - fsMs[0];
+                    handler.post(fsLoop);
+                } else {
+                    handler.removeCallbacks(fsLoop);
+                }
+            }
+        });
+        closeBtn.setOnClickListener(new OnClickListener() {
+            public void onClick(View v) { dlg.dismiss(); }
+        });
+        dlg.setOnDismissListener(new DialogInterface.OnDismissListener() {
+            public void onDismiss(DialogInterface d) {
+                fsPlay[0] = false;
+                handler.removeCallbacks(fsLoop);
+            }
+        });
+
+        dlg.setContentView(root);
+        dlg.show();
+        handler.post(fsLoop);
     }
 
     private void openCodeEditor() {

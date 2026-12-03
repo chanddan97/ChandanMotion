@@ -46,12 +46,15 @@ public class WizardView extends FrameLayout {
     private final Project project;
 
     private LinearLayout mediaGrid;
+    private LinearLayout step1Card;
     private EditText promptInput;
     private EditText claudeReplyBox;
     private LinearLayout planCardsBox;
     private TextView planStatusBanner;
     private TextView buildJsonBtn;
     private TextView autoClipBanner;
+    private boolean scriptOnlyMode = false;
+    private TextView modePhotoBtn, modeScriptBtn;
 
     private final TextView[] aspectBtns = new TextView[4];
     private final TextView[] langBtns = new TextView[3];
@@ -117,9 +120,40 @@ public class WizardView extends FrameLayout {
         body.setOrientation(LinearLayout.VERTICAL);
         Theme.pad(body, ctx, 14, 14, 14, 32);
 
+        // ---------------- MODE SWITCH: PHOTO+AI vs SCRIPT->JSON ----------------
+        LinearLayout modeRow = new LinearLayout(ctx);
+        modeRow.setOrientation(LinearLayout.HORIZONTAL);
+        Theme.pad(modeRow, ctx, 0, 0, 0, 8);
+        modePhotoBtn = new TextView(ctx);
+        modePhotoBtn.setText("🖼️ ছবি + AI মোড");
+        modePhotoBtn.setGravity(Gravity.CENTER);
+        modePhotoBtn.setTextSize(13);
+        modePhotoBtn.setTypeface(FontManager.get(ctx, "HindSiliguri-Bold.ttf"));
+        Theme.pad(modePhotoBtn, ctx, 10, 10, 10, 10);
+        AnimHelper.applySpringTouch(modePhotoBtn);
+        modePhotoBtn.setOnClickListener(new OnClickListener() {
+            public void onClick(View v) { setScriptMode(false); }
+        });
+        modeRow.addView(modePhotoBtn, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        modeScriptBtn = new TextView(ctx);
+        modeScriptBtn.setText("📜 Script → ভিডিও");
+        modeScriptBtn.setGravity(Gravity.CENTER);
+        modeScriptBtn.setTextSize(13);
+        modeScriptBtn.setTypeface(FontManager.get(ctx, "HindSiliguri-Bold.ttf"));
+        Theme.pad(modeScriptBtn, ctx, 10, 10, 10, 10);
+        LinearLayout.LayoutParams mslp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        mslp.leftMargin = Theme.dp(ctx, 8);
+        AnimHelper.applySpringTouch(modeScriptBtn);
+        modeScriptBtn.setOnClickListener(new OnClickListener() {
+            public void onClick(View v) { setScriptMode(true); }
+        });
+        modeRow.addView(modeScriptBtn, mslp);
+        body.addView(modeRow);
+
         // ---------------- STEP 1: PHOTOS ----------------
         body.addView(sectionHeader(ctx, "ধাপ ১", "ছবি দিন (img1, img2, ...)"));
-        LinearLayout step1Card = makeCard(ctx);
+        step1Card = makeCard(ctx);
 
         TextView addImgBtn = new TextView(ctx);
         addImgBtn.setText("＋ গ্যালারি থেকে ছবি যোগ করুন");
@@ -363,9 +397,14 @@ public class WizardView extends FrameLayout {
         copyOpenBtn.setOnClickListener(new OnClickListener() {
             public void onClick(View v) {
                 project.promptText = promptInput.getText().toString().trim();
-                String prompt = project.planFirst
-                        ? Prompts.buildPlanPrompt(project)
-                        : Prompts.buildFullJsonPrompt(project);
+                String prompt;
+                if (scriptOnlyMode) {
+                    prompt = Prompts.buildScriptPrompt(project, project.promptText);
+                } else {
+                    prompt = project.planFirst
+                            ? Prompts.buildPlanPrompt(project)
+                            : Prompts.buildFullJsonPrompt(project);
+                }
                 actions.onCopyAndOpenClaude(prompt, "প্রম্পট কপি হয়েছে! Claude-এ Paste করে Send করুন");
             }
         });
@@ -382,7 +421,7 @@ public class WizardView extends FrameLayout {
         aclp.topMargin = Theme.dp(ctx, 10);
         step4Card.addView(autoClipBanner, aclp);
 
-        step4Card.addView(subLabel(ctx, "Claude-এর উত্তর (এখানে Paste করুন বা অটো আসবে)"));
+        step4Card.addView(subLabel(ctx, "Claude-এর উত্তর (নিচের 'Paste' বাটনে চাপুন বা বক্সে দিন)"));
         claudeReplyBox = new EditText(ctx);
         claudeReplyBox.setHint("{\"bm\":\"plan\", ...} অথবা পুরো ভিডিও JSON এখানে Paste করুন");
         claudeReplyBox.setHintTextColor(Theme.TEXT_DIM);
@@ -396,14 +435,60 @@ public class WizardView extends FrameLayout {
         Theme.pad(claudeReplyBox, ctx, 10, 10, 10, 10);
         step4Card.addView(claudeReplyBox);
 
+        // Dedicated Paste + Clear Row
+        LinearLayout pasteRow = new LinearLayout(ctx);
+        pasteRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams prlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        prlp.topMargin = Theme.dp(ctx, 8);
+
+        TextView pasteClipBtn = new TextView(ctx);
+        pasteClipBtn.setText("📋 ক্লিপবোর্ড থেকে Paste");
+        pasteClipBtn.setTextColor(Theme.TEXT_DARK);
+        pasteClipBtn.setTextSize(12);
+        pasteClipBtn.setGravity(Gravity.CENTER);
+        pasteClipBtn.setTypeface(FontManager.get(ctx, "HindSiliguri-Bold.ttf"));
+        pasteClipBtn.setBackground(Theme.gradBtn(ctx, Theme.CYAN, 0xFF0891B2, 10));
+        Theme.pad(pasteClipBtn, ctx, 10, 10, 10, 10);
+        AnimHelper.applySpringTouch(pasteClipBtn);
+        pasteClipBtn.setOnClickListener(new OnClickListener() {
+            public void onClick(View v) {
+                String clip = readClipboard(ctx);
+                if (clip.isEmpty()) {
+                    Toast.makeText(ctx, "ক্লিপবোর্ডে কোনো টেক্সট নেই", Toast.LENGTH_SHORT).show();
+                } else {
+                    claudeReplyBox.setText(clip);
+                    Toast.makeText(ctx, "Paste হয়েছে! এখন 'উত্তর প্রসেস করুন' চাপুন", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+        pasteRow.addView(pasteClipBtn, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.4f));
+
+        TextView clearBtn = new TextView(ctx);
+        clearBtn.setText("✕ Clear");
+        clearBtn.setTextColor(Theme.ROSE);
+        clearBtn.setTextSize(12);
+        clearBtn.setGravity(Gravity.CENTER);
+        clearBtn.setTypeface(FontManager.get(ctx, "HindSiliguri-Bold.ttf"));
+        clearBtn.setBackground(Theme.cardBg(ctx, Theme.SURFACE, Theme.ROSE, 10));
+        Theme.pad(clearBtn, ctx, 10, 10, 10, 10);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.7f);
+        clp.leftMargin = Theme.dp(ctx, 8);
+        AnimHelper.applySpringTouch(clearBtn);
+        clearBtn.setOnClickListener(new OnClickListener() {
+            public void onClick(View v) { claudeReplyBox.setText(""); }
+        });
+        pasteRow.addView(clearBtn, clp);
+        step4Card.addView(pasteRow, prlp);
+
         TextView applyReplyBtn = new TextView(ctx);
         applyReplyBtn.setText("⚡ উত্তর প্রসেস করুন (Plan / ভিডিও তৈরি)");
         applyReplyBtn.setTextColor(Theme.TEXT);
         applyReplyBtn.setTextSize(13);
         applyReplyBtn.setGravity(Gravity.CENTER);
         applyReplyBtn.setTypeface(FontManager.get(ctx, "HindSiliguri-Bold.ttf"));
-        applyReplyBtn.setBackground(Theme.cardBg(ctx, Theme.CARD_ALT, Theme.CYAN, 10));
-        Theme.pad(applyReplyBtn, ctx, 12, 11, 12, 11);
+        applyReplyBtn.setBackground(Theme.cardBg(ctx, Theme.CARD_ALT, Theme.GOLD, 10));
+        Theme.pad(applyReplyBtn, ctx, 12, 12, 12, 12);
         LinearLayout.LayoutParams arlp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         arlp.topMargin = Theme.dp(ctx, 8);
@@ -460,6 +545,31 @@ public class WizardView extends FrameLayout {
         refreshSubRow();
         refreshFontRow();
         refreshSelections();
+        setScriptMode(false);
+    }
+
+    public void setScriptMode(boolean scriptMode) {
+        this.scriptOnlyMode = scriptMode;
+        Context ctx = getContext();
+        styleChip(ctx, modePhotoBtn, !scriptMode);
+        styleChip(ctx, modeScriptBtn, scriptMode);
+        if (step1Card != null) step1Card.setVisibility(scriptMode ? GONE : VISIBLE);
+        if (promptInput != null) {
+            promptInput.setHint(scriptMode
+                    ? "এখানে আপনার পুরো বাংলা বা English স্ক্রিপ্ট/গল্প লিখুন বা Paste করুন..."
+                    : "যেমন: যে ছবিগুলো দিলাম সেগুলো দিয়ে অ্যাপ প্রোমো ভিডিও হবে, প্রিমিয়াম ব্যাকগ্রাউন্ড...");
+        }
+    }
+
+    private String readClipboard(Context ctx) {
+        try {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0) {
+                CharSequence cs = cm.getPrimaryClip().getItemAt(0).coerceToText(ctx);
+                return cs == null ? "" : cs.toString().trim();
+            }
+        } catch (Exception ignored) {}
+        return "";
     }
 
     public void onClipboardDetected(String raw) {
